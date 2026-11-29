@@ -1,0 +1,14 @@
+{
+  "name": "recap-skill",
+  "description": "Project recap (re-entry briefing) skill for Claude Code: the big picture first, then what changed and where to go next.",
+  "owner": {
+    "name": "hnaymyh123-henry",
+    "url": "https://github.com/hnaymyh123-henry"
+  },
+  "plugins": [
+    {
+      "name": "project-recap",
+      "source": "./"
+    }
+  ]
+}
