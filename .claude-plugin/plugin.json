@@ -1,6 +1,6 @@
 {
   "name": "project-recap",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Come back to a project and get the big picture first: what it is, its philosophy, the current architecture as a diagram, what was in progress, a drift check, and where to go next.",
   "author": {
     "name": "hnaymyh123-henry",

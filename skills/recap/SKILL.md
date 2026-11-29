@@ -3,92 +3,92 @@ name: recap
 description: Project recap / re-entry briefing. Use when the user says things like "recap the project", "catch me up", "where are we", "what's the status", "what should we do next", "what needs my decision", "write a handoff for Codex", or in Chinese "帮我 recap 一下项目""recap 一下""回顾一下""目前进度如何""现在项目到哪了""重新梳理一下目标/架构""下一步做什么""有哪些需要我决定的""写个交接", even without the word "recap". It gives the big picture first (what the project is, its philosophy, the current architecture as a diagram), then what was in progress and where to go next, with a drift check against the agreed direction. Especially useful after hours or days away or after context compaction; when the user returns after a long gap and just says "continue" / "继续", give a three-line recap first. Not for summarizing a single document, code review, or weekly reports.
 ---
 
-# Recap：项目回顾
+# Recap: project re-entry briefing
 
-用户隔一两天回到项目时，丢掉的不只是进度，而是三样东西：
+When users come back to a project after a day or two, they have lost more than the progress. They have lost three things:
 
-1. **全貌**：这个项目到底是什么、各部分怎么配合、为什么要这样做；
-2. **决策和理由**：架构是被一次次讨论推着变的，可很多决策是用"按推荐实施""先快进""摘掉"这类几个字的回复拍板的，内容在 AI 上一条消息的选项里，离开上下文就还原不出来；
-3. **主线**：最近几轮的细节很容易盖住主线，偏离了约定也没人发现。
+1. **The big picture**: what the project actually is, how the parts fit together, and why it is built this way.
+2. **Decisions and their reasons**: the architecture was shaped by a series of discussions, but many decisions were made with replies of a few words ("go with the recommendation", "fast-forward first", "remove it"). The substance lives in the options the AI offered in its previous message; out of context, it can't be reconstructed.
+3. **The main line**: the details of the last few rounds easily bury it, and nobody notices when the work drifts from what was agreed.
 
-所以 recap 先给大图，再落到最近的变化，并且要短、要像人话。只报进度、堆代号的简报，用户会说"看不懂，看不出这个项目具体是什么"；面面俱到、写满两屏的简报，用户同样读不下去。
+So a recap gives the big picture first, then lands on what changed recently, and it stays short and sounds like a person talking. A brief that only reports progress and piles up internal codes makes the user say "I can't follow this, I can't even tell what the project is." A brief that covers everything across two screens doesn't get read either.
 
-这是一个综合的 skill：不分命令，也不需要用户选模式。用户怎么问，就按下面的规则自己判断写多详细。
+This is one comprehensive skill: no sub-commands, no modes for the user to pick. Decide how much detail to give from how the user asks, following the rules below. Always write in the user's language.
 
-## 第 0 步：定下回顾哪个项目、看多长时间、写多详细
+## Step 0: which project, what time window, how much detail
 
-**哪个项目。** 默认是当前会话所在的项目目录。如果当前目录不像一个项目（临时文件夹、家目录之类），先看用户有没有点名；没有就运行 `python "${CLAUDE_SKILL_DIR}/scripts/session_digest.py" --list-projects` 列出最近活跃的项目，问用户要回顾哪一个。（`${CLAUDE_SKILL_DIR}` 是本 skill 的目录；如果它没被替换成实际路径，就用 Skill 工具给出的 Base directory，或本文件所在的目录。）
+**Which project.** By default, the project directory of the current session. If the current directory doesn't look like a project (a scratch folder, the home directory), check whether the user named one; otherwise run `python "${CLAUDE_SKILL_DIR}/scripts/session_digest.py" --list-projects` to list recently active projects and ask which one. (`${CLAUDE_SKILL_DIR}` is this skill's directory. If it hasn't been replaced with a real path, use the Base directory the Skill tool gives you, or the directory that contains this file.)
 
-**看多长时间。** 用户给了就用用户的（"最近三天""从 11-24 起"）；没给就从用户上次离开（≥4 小时的空档）前的最后一条消息算起，这样 AI 在用户离开期间自己跑的工作也算在内。
+**Time window.** Use the user's if they give one ("the last three days", "since 11-24"). Otherwise start from the user's last message before their latest absence (a gap of 4 hours or more), so the work the AI did while they were away is included.
 
-**写多详细。** 默认写一屏左右的五部分简报（`templates/brief.md`）。以下情况在同一个框架上调整：
+**How much detail.** By default, a five-part brief of about one screen (`assets/templates/brief.md`). Adjust within the same frame:
 
-- 用户要更细（"梳理一下架构 / 机制""完整检视一遍""离上线还差什么"）：五部分照写，每部分展开，参考 `templates/deep.md`。
-- 用户要把工作交给别的 agent（"让 Codex 接手""写个交接"）：先写简报，再附一段可以直接复制给接手方的 prompt，参考 `templates/handoff.md`。
-- 用户隔了很久回来只说"继续"：只用三行说清离开期间发生了什么、现在在哪、主线还在不在、接下来做什么，然后直接继续执行。
+- The user wants more depth ("walk me through the architecture / how it works", "do a full review", "what's left before launch"): write the same five parts, each expanded; see `assets/templates/deep.md`.
+- The user wants to hand the work to another agent ("let Codex take over", "write a handoff"): write the brief, then add a prompt the next agent can copy as-is; see `assets/templates/handoff.md`.
+- The user comes back after a long break and only says "continue": give three lines (what happened while they were away, where things stand and whether the main line still holds, what you'll do next), then carry on with the work.
 
-## 第 1 步：收集材料（只读）
+## Step 1: gather material (read-only)
 
-按顺序收集，够用就停，一般十来次工具调用以内。先读整理过的文档、再翻原始记录，因为文档是结论，记录是素材：
+Gather in this order and stop when you have enough, usually within about ten tool calls. Read curated docs before raw records: docs are conclusions, records are raw material.
 
-1. **台账** `docs/RECAP.md`（本 skill 维护）。有就先读：项目介绍、理念、架构、决策台账、上次 recap 的时间都在里面，之后只需要看增量。
-2. **项目里已有的状态文档**。在根目录和 `docs/` 下找：`PROJECT_CONTEXT.md`、`DECISIONS.md`、`TAKEOVER.md`、`HANDOFF*.md`、`CHANGELOG*`、`PLAN*.md`、`ROADMAP*`、`*进展*.md`、`README.md`、`docs/glossary.md`、`docs/architecture.md`。读目标、路线、决定记录和最近更新的部分，不要通读仓库。大仓库里 Glob 可能超时，改用 `ls` 列具体目录。
-3. **会话记录摘要**。运行：
+1. **The ledger** `docs/RECAP.md` (maintained by this skill). If it exists, read it first: the project summary, philosophy, architecture, decision ledger and the time of the last recap are there, and afterwards you only need the delta.
+2. **The project's own status docs.** Look in the root and in `docs/` for `PROJECT_CONTEXT.md`, `DECISIONS.md`, `TAKEOVER.md`, `HANDOFF*.md`, `CHANGELOG*`, `PLAN*.md`, `ROADMAP*`, `*progress*.md`, `*进展*.md`, `README.md`, `docs/glossary.md` and `docs/architecture.md`. Read the goals, the roadmap, the decision log and the most recently updated sections; don't read the whole repository. In large repositories Glob can time out; use `ls` on specific directories instead.
+3. **The session transcript digest.** Run:
 
    ```bash
-   python "${CLAUDE_SKILL_DIR}/scripts/session_digest.py" --project "<项目绝对路径>"
+   python "${CLAUDE_SKILL_DIR}/scripts/session_digest.py" --project "<absolute project path>"
    ```
 
-   它把摘要写进临时文件并打印路径，用 Read 读那个文件。摘要包含：用户最后一次在这个项目里的时间和离开检测、最近一次上下文压缩的总结节选、全程决策台账（短回复已和 AI 当时的问题拼在一起，⭐ 标出用户表达方向和纠偏的原话）、时间窗内的逐轮时间线，以及最后一轮的最新几条进展（那一轮可能还在进行）。常用参数：`--since 3d`、`--since 2026-11-24`、`--since all`、`--gap-hours 6`。
+   It writes the digest to a temp file and prints the path; read that file. The digest has: when the user was last in this project and how long they were away; an excerpt of the latest context-compaction summary; the full decision ledger (short replies paired with the question the AI asked, and ⭐ on the user's own statements of direction or correction); a turn-by-turn timeline for the time window; and the latest progress notes of the last turn, which may still be running. Common options: `--since 3d`, `--since 2026-11-24`, `--since all`, `--gap-hours 6`.
 
-   如果用户已经给了导出好的摘要文件（比如回放测试），直接读它，不要再跑脚本，也不要读仓库的当前状态，那是"未来"的信息。
-4. **代码和产物的变化**。git 项目：`git log --since="<时间窗起点>" --oneline --all | head -30` 和 `git status --short`。不是 git 仓库就看最近修改过的文件。
-5. **正在跑的东西**：后台任务、云端任务、CI。能查就查，查不了写"没核实"。
-6. **当前会话的上下文**只作补充。压缩过的会话，细节以文档和记录为准，不要凭印象。
+   If the user already gave you an exported digest file (for example in a replay test), read it directly. Don't run the script, and don't read the repository's current state, which would be "the future".
+4. **Changes to code and artifacts.** For git projects: `git log --since="<window start>" --oneline --all | head -30` and `git status --short`. Otherwise look at recently modified files.
+5. **What's running**: background jobs, cloud tasks, CI. Check what you can; write "not verified" for what you can't.
+6. **The current session's context** is supplementary only. For a compacted session, trust the docs and records over memory.
 
-这一步只读：不改代码、不跑实验、不推进任务。recap 的价值在于让用户在下一步之前看清全局；边汇报边动手，汇报就会被执行吞掉。真实发生过的例子：用户说"重新检视任务进度 继续推进"，AI 调了 159 次工具，最后只回一句"继续第 3 步"，检视结果根本没给到用户。所以用户把检视和继续写在一起时，先把简报完整交出来，再开始执行。
+This step is read-only: don't change code, run experiments or push the work forward. A recap is valuable because it lets the user see the whole picture before the next step; if you report while executing, the execution swallows the report. A real example: the user said "re-check task progress, then keep going"; the AI made 159 tool calls and finally replied with one line, "continuing with step 3", and the review never reached the user. So when the user combines a review with "keep going", deliver the full brief first, then start working.
 
-## 第 2 步：动笔前先想清楚
+## Step 2: think before you write
 
-按五部分的顺序，先在心里定下这些（想得多，写得少）：
+Settle these first, in the order of the five parts (think a lot, write little):
 
-- **项目是什么**：能让第一次听说的人明白。它解决什么问题，有哪些角色、各自干什么，跑在哪里，范围到哪为止。
-- **理念**：项目背后的核心想法，优先找用户的原话；以及它带来的取舍。它是判断"有没有跑偏"的尺子。
-- **现在的架构**：有哪些组件（agent、自动任务、外部服务、存储），一天里数据和决策怎么流动，各自跑在哪里，要能画成一张图；最近的讨论改了哪几块，在图里标出来。决策台账在这里用上：把几个字的拍板还原成完整的决定，用来解释标出来的那几块为什么是现在这样。
-- **离开前在做的事**：用户离开时手上的两到四件事，各自现在到哪了。AI 在用户不在时按默认替用户定的事，只在会影响方向时才写进简报。
-- **偏航检查**：拿理念对照现状，重点看三处：
-  - 用户明确要过的能力，实现里有没有真的接上（约定了某项能力，数据或工具却只做了一半、还没接到 agent 手里）；
-  - 最近几轮的重心在主线上，还是在支线上打转（连续几轮都在讲演练、回测、基础设施，主线那一段还很单薄）；
-  - AI 按默认代定的事，有没有悄悄改了方向。
+- **What the project is**: clear enough for someone hearing about it for the first time. What problem it solves, which roles exist and what each one does, where it runs, where its scope ends.
+- **Philosophy**: the core ideas behind the project, preferably in the user's own words, and the trade-offs they bring. This is the yardstick for "have we drifted?".
+- **Current architecture**: the components (agents, automated jobs, external services, storage), how data and decisions flow through a day, and where each part runs. It should be drawable as one diagram. Mark the parts that recent discussions changed. Use the decision ledger here: turn few-word approvals back into full decisions to explain why the marked parts are the way they are.
+- **What was in progress before the user left**: two to four items and where each one stands now. Decisions the AI made by default while the user was away go into the brief only if they affect the direction.
+- **Drift check**: compare the philosophy with reality, looking at three places:
+  - capabilities the user explicitly asked for: are they actually wired in, or agreed on but with data or tools only half-built and not yet reaching the agent?
+  - the focus of the last few rounds: is it on the main line, or circling a side track (round after round about rehearsals, backtests or infrastructure while the main line stays thin)?
+  - default decisions the AI made: did any of them quietly change the direction?
 
-  这一步最重要：偏离如果要等用户自己发现，这份 recap 就失职了。证据要具体（待办、文档或用户原话），结论写在"下一步"的开头。
-- **用户的具体问题**：用户问的是"有没有要我决定的""是否按计划推进"这类问题时，准备好一句正面的回答。
+  This is the most important step. If the user has to discover the drift themselves, the recap has failed. Be specific about the evidence (to-dos, docs, the user's own words); the conclusion goes at the start of "Next steps".
+- **The user's specific question**: if they asked "is there anything I need to decide?" or "are we on plan?", prepare a one-sentence direct answer.
 
-## 第 3 步：输出
+## Step 3: write
 
-按 `templates/brief.md` 写（要展开时参考 `templates/deep.md`）。写作原则：
+Follow `assets/templates/brief.md` (see `assets/templates/deep.md` when expanding). Writing principles:
 
-1. **先大图，再落到最近。** 不用一句话概括开场，第一部分直接讲清项目是什么。唯一的例外：用户问了具体问题，就在最前面用一句话正面回答它。
-2. **说人话。** 像一个熟悉项目的同事当面给用户交代情况：短句、口语、具体（谁、做什么、用什么数据、跑在哪）。段落为主，只有并列的几件事才用短列表。不用"→"串起来的电报体，不用 emoji 状态标，不层层加粗。
-3. **理念写成一段话。** 两三句讲清核心想法和它带来的取舍，嵌一句用户最关键的原话，不要分点。
-4. **一件事只说一次，信息要密。** 架构部分讲过的东西，后面只说进展；数字和时间只留对判断有用的；铺垫和形容能删就删。
-5. **陌生的说法当场解释。** 只给真正陌生的代号和内部名词加一句括号说明；能用普通说法就不用代号。
-6. **架构要画出来。** 第三部分的核心是一张当前架构图。正文里始终放一个自上而下的文字框图，保证在任何界面都能看到；想更直观，再用 `scripts/draw_diagram.py` 出一张图片发给用户（写法见脚本开头和模板）。show_widget 之类的小部件在有些界面里不显示，不能只靠它。图后用两三句说怎么读。最近改动的部分在图里标出来，并用一句话交代是哪次讨论、为什么改的。历史演变不展开，用户要细节时再讲。
-7. **状态用文字说清。** 做完了、做完还没验证、还在做、卡住了。"写完了"和"跑通了"是两回事。
-8. **偏航检查放在"下一步"的开头。** 一两句话对照理念说清还差在哪，再给两三个方向，每个一句话说清做什么、为什么、代价，标出推荐的。
-9. **需要用户拍板的事压到最少。** 只有账号授权、花钱、法律或对外承诺、产品取舍才找用户，一句话带过；没有就不写。
-10. **短。** 默认控制在一屏左右：约 30 行、1200 字以内（文字框图不算）；"你离开前在做的事"每条最多两句。用户要细节时再展开写。
-11. **用用户的语言。** 用户用英文问就用英文写（模板里的小标题也译成英文），用中文问就用中文写。
+1. **Big picture first, then the recent changes.** Don't open with a one-line summary; the first part says what the project is. The only exception: if the user asked a specific question, answer it in one sentence at the very top.
+2. **Sound like a person.** Write like a colleague who knows the project and is briefing the user face to face: short sentences, conversational, concrete (who, what, which data, where it runs). Prefer paragraphs, and use short lists only for parallel items. No telegraphic chains of "→", no emoji status markers, no layers of bold.
+3. **Write the philosophy as one paragraph.** Two or three sentences on the core idea and its trade-offs, with the user's most important quote embedded. No bullet points.
+4. **Say each thing once, and keep it dense.** What the architecture part already covered, later parts only update. Keep only the numbers and times that matter for decisions. Cut padding and adjectives.
+5. **Explain unfamiliar terms on the spot.** Add a short parenthetical only for genuinely unfamiliar codes and internal names, and use plain words instead of codes where you can.
+6. **Draw the architecture.** The core of part three is a diagram of the current architecture. Always put a top-down text diagram in the body so it shows up in any interface. For a clearer picture, also render a PNG with `scripts/draw_diagram.py` and send it to the user (see the script's header and the template). Inline widgets such as show_widget don't display in some interfaces, so don't rely on them alone. After the diagram, add two or three sentences on how to read it. Mark recently changed parts in the diagram and say in one sentence which discussion changed them and why. Don't narrate the history; tell it only when the user asks for detail.
+7. **State status in words.** Done, done but not verified, in progress, blocked. "Written" and "working" are different things.
+8. **Open "Next steps" with the drift check.** One or two sentences on where reality falls short of the philosophy, then two or three directions, one sentence each on what, why and what it costs, with your recommendation marked.
+9. **Keep decisions for the user to a minimum.** Only account authorization, spending money, legal or external commitments and product trade-offs go to the user, in one sentence. If there are none, leave it out.
+10. **Keep it short.** About one screen by default: roughly 30 lines, which is about 1,200 Chinese characters or 500 English words, not counting the text diagram. Each item under "What we were doing before you left" gets at most two sentences. Expand only when the user asks for detail.
+11. **Use the user's language.** Answer in English if they ask in English and in Chinese if they ask in Chinese, and translate the template headings to match. In Chinese, keep sentences short and spoken, and avoid phrasing that reads like a translation.
 
-最后问一句：下一步走哪个方向。recap 这一轮不开始执行（用户只说"继续"的情况除外）。
+End with one question: which direction to take next. Don't start executing in the recap turn, except when the user only said "continue".
 
-## 第 4 步：台账
+## Step 4: the ledger
 
-- `docs/RECAP.md` 已存在：交付简报后更新它（追加新决策、更新架构和当前位置、改 last_recap），简报末尾用一句话说明改了什么。
-- 不存在：不要自己建。第一次 recap 时在结尾问一句要不要建，说明用处："下次 recap 更快，判断有没有跑偏也有了对照基准"。只问一次，用户没接话就别再问。用户同意后按 `templates/RECAP.md` 建。
-- 项目已经有 DECISIONS.md、TAKEOVER.md 这类决策记录：台账里放指针，不重复抄。
+- If `docs/RECAP.md` exists: after delivering the brief, update it (append new decisions, update the architecture and the current position, change last_recap), and say what you changed in one sentence at the end of the brief.
+- If it doesn't exist: don't create it on your own. On the first recap, ask once at the end whether to create it, and say what it's for: "the next recap will be faster, and drift checks get a baseline." Ask only once; if the user doesn't respond, don't ask again. If they agree, create it from `assets/templates/RECAP.md`.
+- If the project already keeps decision records such as DECISIONS.md or TAKEOVER.md, put pointers to them in the ledger instead of copying them.
 
-## 参考
+## References
 
-- `references/example.md`：一个案例（虚构项目，失败方式取自真实的长会话）。旧 recap 漏了什么、用户追问了什么，以及按本 skill 应该怎么写。第一次用本 skill 时值得读一遍。
-- `references/diagram-example.json`：`scripts/draw_diagram.py` 坐标写法的完整例子。
+- `references/example.md`: a worked example (a fictional project; the failure mode comes from real long-running sessions). What the old recap missed, what the user asked next, and how this skill would write it. Worth reading the first time you use this skill.
+- `references/diagram-example.json`: a complete example of the coordinate format for `scripts/draw_diagram.py`.

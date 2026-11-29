@@ -167,17 +167,17 @@ Copy-Item -Recurse claude-recap-skill\skills\recap "$HOME\.claude\skills\recap"
   plugin.json          # 插件信息
 skills/recap/
   SKILL.md             # skill 本体：流程和写作规则
-  templates/           # 简报、展开版、交接、RECAP 台账模板
+  assets/templates/    # 简报、展开版、交接、RECAP 台账模板
   scripts/
     session_digest.py  # 会话摘要、决策还原、--list-projects
     draw_diagram.py    # 按 JSON 画出 PNG 架构图
   references/          # 一个完整案例（虚构项目）和一份画图示例
-docs/                  # README 用的图片
+docs/                  # README 用的图片，以及中文版画图示例
 ```
 
 ## 说明与局限
 
-- skill 的指令是用中文写的。Claude 读起来没有问题，会用你提问的语言回答。
+- skill 的指令用英文写成，内置了中文触发词和中文写作要求。你用中文问，它就用中文答。
 - 决策还原在较新的 Claude Code 记录上效果最好，桌面版每轮的收尾和选择题都能识别；旧记录会退回到"每轮回复里的最后一个问题"。
 
 ## 许可证

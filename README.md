@@ -167,17 +167,17 @@ Everything runs on your machine. The digest reads `~/.claude/projects` and write
   plugin.json          # plugin metadata
 skills/recap/
   SKILL.md             # the skill: workflow and writing rules
-  templates/           # brief, deep, handoff, and the RECAP ledger
+  assets/templates/    # brief, deep, handoff, and the RECAP ledger
   scripts/
     session_digest.py  # transcript digest, decision reconstruction, --list-projects
     draw_diagram.py    # JSON spec → PNG architecture diagram
   references/          # a worked example (fictional) and a diagram spec
-docs/                  # images for this README
+docs/                  # images for this README, plus the Chinese diagram spec
 ```
 
 ## Notes and limitations
 
-- The skill's instructions are written in Chinese. Claude follows them without trouble and answers in the language you use.
+- The instructions are in English, with Chinese trigger phrases and Chinese writing guidance built in. recap answers in the language you ask in.
 - Decision reconstruction works best on transcripts from recent Claude Code versions, where per-turn wrap-ups and multiple-choice answers are recognised. Older transcripts fall back to the last question in each reply.
 
 ## License

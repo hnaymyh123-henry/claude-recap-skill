@@ -1,20 +1,25 @@
 #!/usr/bin/env python3
-"""session_digest.py: 把一个项目的 Claude Code 会话记录压缩成 recap 用的摘要。
+"""session_digest.py: condense a project's Claude Code transcripts into a digest for recaps.
 
-读取 ~/.claude/projects/<编码后的项目路径>/*.jsonl（Claude Code 的会话记录），输出一份 markdown：
-  1. 离开检测：用户上次离开了多久、AI 在用户离开期间工作到什么时候
-  2. 最近一次上下文压缩摘要的节选（用户意图 / 待办 / 当前工作 / 下一步）
-  3. 决策台账（全程）：把"按推荐实施""先快进"这类短回复，和 AI 当时提出的问题拼在一起
-  4. 时间线（时间窗内）：用户说了什么 → AI 本轮结论 → AI 留给用户的问题
+Reads ~/.claude/projects/<encoded project path>/*.jsonl (Claude Code's session transcripts)
+and writes a markdown digest with:
+  1. Absence detection: how long the user was away, and how long the AI kept working meanwhile
+  2. An excerpt of the latest context-compaction summary (intent / pending / current work / next step)
+  3. A decision ledger (all time): short replies such as "go with the recommendation" paired
+     with the question the AI had asked
+  4. A timeline for the time window: what the user said, the AI's conclusion for each turn,
+     and the question the AI left for the user
 
-只用 Python 标准库。默认把结果写进系统临时目录，只在屏幕上打印路径，
-这样在 Windows 控制台（GBK 编码）下也不会乱码。用 Read 工具读那个文件即可。
+Standard library only. By default the digest goes to the system temp folder and only its path
+is printed, which avoids console encoding problems (for example GBK consoles on Windows).
+Read that file afterwards.
 
-用法：
-  python session_digest.py --project "C:/path/to/project"            # 时间窗 = 自用户上次离开
-  python session_digest.py --project . --since 3d                   # 最近 3 天
-  python session_digest.py --project . --since all --out digest.md  # 全部历史
-  python session_digest.py --project . --until 2026-11-25T12:54:00Z # 回放：只看这个时间之前
+Usage:
+  python session_digest.py --project "C:/path/to/project"            # window = since the user last left
+  python session_digest.py --project . --since 3d                   # the last 3 days
+  python session_digest.py --project . --since all --out digest.md  # the full history
+  python session_digest.py --project . --until 2026-11-25T12:54:00Z # replay: ignore anything later
+  python session_digest.py --list-projects                          # recently active projects
 """
 import argparse
 import json
@@ -34,35 +39,44 @@ CMD_NAME_RE = re.compile(r"<command-name>(.*?)</command-name>", re.S)
 CMD_ARGS_RE = re.compile(r"<command-args>(.*?)</command-args>", re.S)
 TASK_STATUS_RE = re.compile(r"<status>(.*?)</status>", re.S)
 TASK_SUMMARY_RE = re.compile(r"<summary>(.*?)</summary>", re.S)
-# 压缩摘要末尾给 AI 的固定提示语，对 recap 没用
+# Fixed boilerplate at the end of compaction summaries; useless for a recap
 COMPACT_BOILERPLATE = "If you need specific details from before compaction"
-# 纯粹的"继续"类回复：不携带决策信息，不进台账
-CONTINUE_RE = re.compile(r"^(继续|继续任务|接着做|接着|好，?接着\S{0,2}|go on|continue|try again)[。.!！]?$", re.I)
-# 像是在表达方向或纠偏的用词，用来给台账里的长消息打 ⭐
-DIRECTION_RE = re.compile(r"不合理|不对|不太一样|应该|不要|别再|改成|改为|我觉得|我想|目标|主线|方向|重点|必须|优先|先别|不需要")
-# 压缩摘要里值得保留的小节（Claude Code 的压缩摘要用英文小标题）
+# Plain "continue" replies carry no decision, so they stay out of the ledger
+CONTINUE_RE = re.compile(
+    r"^(继续|继续任务|接着做|接着|好，?接着\S{0,2}|go on|continue|try again|keep going)[。.!！]?$", re.I
+)
+# Words suggesting the user is stating a direction or correcting course (Chinese and English).
+# Long messages that match get a star in the ledger.
+DIRECTION_RE = re.compile(
+    r"不合理|不对|不太一样|应该|不要|别再|改成|改为|我觉得|我想|目标|主线|方向|重点|必须|优先|先别|不需要"
+    r"|\bshould(n't)?\b|\binstead\b|\bdon't\b|not right|\bI think\b|\bI want\b|\bthe goal\b"
+    r"|main line|\bdirection\b|\bpriority\b|\bmust\b",
+    re.I,
+)
+# Sections of a compaction summary worth keeping (Claude Code uses English headings)
 SECTION_KEYS = ("primary request", "pending", "current work", "next step")
 
 
 @dataclass
 class Turn:
-    """一"轮"= 一条用户（或其他会话、后台通知）消息，加上 AI 随后的全部动作。"""
+    """One turn = one message from the user (or another session, or a background event)
+    plus everything the AI did after it."""
     ts: datetime
     session: str
-    kind: str                 # human / peer（其他会话转达）/ command / event（后台通知）
+    kind: str                 # human / peer (relayed by another session) / command / event (background)
     text: str
-    last_ts: datetime = None  # AI 在这一轮里最后一次活动的时间
-    final: str = ""           # AI 这一轮最后一段文字
-    recap: str = ""           # AI 这一轮 wrap_up 里的 recap（最精炼的结论）
-    ask: str = ""             # AI 这一轮结束时留给用户的问题
-    options: list = field(default_factory=list)  # 那个问题的按钮选项
-    choices: list = field(default_factory=list)  # AskUserQuestion 选择题：(问题, 用户的回答, 回答时间)
-    notes: list = field(default_factory=list)    # AI 这一轮最近几段文字：(时间, 文字)，看进行中那一轮的最新进展
+    last_ts: datetime = None  # the AI's last activity in this turn
+    final: str = ""           # the AI's last text in this turn
+    recap: str = ""           # the recap field of this turn's wrap-up (the most compact conclusion)
+    ask: str = ""             # the question the AI left for the user at the end of this turn
+    options: list = field(default_factory=list)  # the buttons offered with that question
+    choices: list = field(default_factory=list)  # AskUserQuestion: (question, the user's answer, time answered)
+    notes: list = field(default_factory=list)    # the AI's latest texts in this turn: (time, text)
     tools: int = 0
 
 
 def parse_time(ts):
-    """ISO 时间字符串 → 本地时区的 datetime。没写时区的输入按本地时间理解。"""
+    """ISO timestamp -> datetime in the local time zone. Input without a zone is read as local time."""
     dt = datetime.fromisoformat(ts.strip().replace("Z", "+00:00"))
     return dt.astimezone()
 
@@ -100,7 +114,7 @@ def has_tool_result(content):
 
 
 def encode_project(path):
-    """Claude Code 的目录命名规则：路径里每个非字母数字字符都换成 '-'。"""
+    """Claude Code's folder naming: every non-alphanumeric character in the path becomes '-'."""
     return re.sub(r"[^A-Za-z0-9]", "-", str(path))
 
 
@@ -108,7 +122,7 @@ def find_transcript_dir(project):
     direct = PROJECTS_ROOT / encode_project(project)
     if direct.is_dir():
         return direct
-    # 兜底：在每个目录的前几个记录里找 "cwd" 等于该项目路径的
+    # Fallback: look for a folder whose first records carry this project path as "cwd"
     target = os.path.normcase(os.path.abspath(project))
     for cand in PROJECTS_ROOT.iterdir() if PROJECTS_ROOT.is_dir() else []:
         for f in list(cand.glob("*.jsonl"))[:3]:
@@ -121,28 +135,28 @@ def find_transcript_dir(project):
 
 
 def wanted(line):
-    """便宜的预筛：只解析可能有用的行，跳过体积最大的工具结果行。"""
+    """Cheap pre-filter: parse only lines that may matter, and skip the bulky tool-result lines."""
     if '"type":"assistant"' in line:
         return True
     if '"type":"user"' in line:
-        # 工具结果里只有 AskUserQuestion 的答案（带 "answers"）有用
+        # Among tool results, only AskUserQuestion answers (they carry "answers") are useful
         return '"tool_use_id"' not in line or '"answers":' in line
     return False
 
 
 def classify_prompt(text, kind):
-    """把用户消息归类，并把斜杠命令整理成可读的形式。返回 (kind, text)，跳过时返回 None。"""
+    """Classify a user-side message and tidy slash commands. Returns (kind, text), or None to skip."""
     if kind == "peer":
         return "peer", text
     if kind != "human":
-        # 后台任务通知：只留状态和一句话摘要
+        # Background-task notifications: keep only the status and the one-line summary
         status, summary = TASK_STATUS_RE.search(text), TASK_SUMMARY_RE.search(text)
         if status or summary:
-            text = "后台任务" + (f"（{status.group(1).strip()}）" if status else "")
-            text += "：" + (summary.group(1).strip() if summary else "")
+            text = "background task" + (f" ({status.group(1).strip()})" if status else "")
+            text += ": " + (summary.group(1).strip() if summary else "")
         return "event", text
     if text.startswith("[Request interrupted"):
-        return "command", "（打断了 AI）"
+        return "command", "(interrupted the AI)"
     if text.startswith("<local-command"):
         return None
     name = CMD_NAME_RE.search(text)
@@ -150,7 +164,7 @@ def classify_prompt(text, kind):
         args = CMD_ARGS_RE.search(text)
         args = clean(args.group(1)) if args else ""
         shown = f"{name.group(1).strip()} {args}".strip()
-        # 带长参数的斜杠命令（比如 /impeccable <一大段需求>）其实是一条真正的需求
+        # A slash command with a long argument (e.g. /some-skill <a whole request>) is a real request
         return ("human" if len(args) > 20 else "command"), shown
     return "human", text
 
@@ -158,7 +172,7 @@ def classify_prompt(text, kind):
 def read_transcript(path, until):
     turns, compacts = [], []
     cur = None
-    has_origin = False  # 新版记录的用户消息带 origin 字段；旧版没有
+    has_origin = False  # newer transcripts mark user messages with an "origin" field; older ones don't
     with path.open(encoding="utf-8", errors="replace") as fh:
         for line in fh:
             if not wanted(line):
@@ -168,14 +182,14 @@ def read_transcript(path, until):
             except ValueError:
                 continue
             if o.get("isSidechain") or not o.get("timestamp"):
-                continue  # 子代理的内部对话不算
+                continue  # a subagent's internal conversation doesn't count
             ts = parse_time(o["timestamp"])
             if until and ts > until:
                 continue
             content = (o.get("message") or {}).get("content")
 
             if o.get("type") == "assistant":
-                # 应用自己插入的占位消息（API 报错、"No response requested."）不是 AI 的工作
+                # Placeholders inserted by the app (API errors, "No response requested.") aren't AI work
                 synthetic = (o.get("message") or {}).get("model") == "<synthetic>"
                 if cur is None or synthetic or o.get("isApiErrorMessage"):
                     continue
@@ -189,7 +203,8 @@ def read_transcript(path, until):
                     elif b.get("type") == "tool_use":
                         cur.tools += 1
                         inp = b.get("input") or {}
-                        # 桌面版每轮结尾的 wrap_up：recap 是结论，ask/actions 是留给用户的问题和按钮
+                        # The desktop app's per-turn wrap-up: recap is the conclusion,
+                        # ask/actions are the question and buttons left for the user
                         if b.get("name") == "mcp__ccd_turn__wrap_up":
                             cur.recap = inp.get("recap") or cur.recap
                             cur.ask = inp.get("ask") or ""
@@ -200,7 +215,7 @@ def read_transcript(path, until):
                             ]
                 continue
 
-            # 以下都是 type == "user" 的行
+            # Everything below is a "user" line
             if o.get("isCompactSummary"):
                 compacts.append((ts, SYS_RE.sub("", text_of(content))))
                 continue
@@ -212,7 +227,7 @@ def read_transcript(path, until):
                     for q, a in result["answers"].items():
                         a = clean(str(a))
                         if a.startswith("[User did not answer"):
-                            a = "（没选，直接回了一条消息，见下一条）"
+                            a = "(no option chosen; the user replied with a message instead, see the next entry)"
                         cur.choices.append((clean(q), a, ts))
                 continue
             if has_tool_result(content):
@@ -222,7 +237,7 @@ def read_transcript(path, until):
                 has_origin = True
                 kind = origin.get("kind") or "event"
             elif has_origin:
-                continue  # 新版记录里没有 origin 的用户行不是人发的
+                continue  # in newer transcripts, a user line without "origin" wasn't typed by a person
             else:
                 kind = "human"
             text = clean(text_of(content))
@@ -245,7 +260,7 @@ def load(tdir, until):
             sessions.append((f.stem[:8], len(humans), humans[0].ts, humans[-1].ts))
         compacts.extend(c)
         for x in t:
-            # 分叉出来的会话会复制前半段历史，按"时间 + 文本"去重
+            # Forked sessions copy the earlier history, so dedupe by time + text
             key = (x.ts.isoformat(timespec="seconds"), x.text[:80])
             if key not in seen:
                 seen.add(key)
@@ -256,11 +271,12 @@ def load(tdir, until):
 
 
 def find_absence(turns, gap):
-    """找最近一次"用户离开 ≥ gap"。返回 (离开前最后一条, 回来后第一条, AI 最后活动时间)。"""
+    """Find the latest absence of at least `gap`. Returns (last turn before it, first turn after it,
+    the AI's last activity in between)."""
     idx = [i for i, t in enumerate(turns) if t.kind in ("human", "peer", "command")]
     for a, b in zip(reversed(idx[:-1]), reversed(idx[1:])):
         if turns[b].ts - turns[a].ts >= gap:
-            # 只算 AI 真正干了活的轮次；没有输出的后台通知不算"工作"
+            # Count only turns where the AI actually did something; empty background events don't count
             worked = [t.last_ts for t in turns[a:b] if t.last_ts and (t.final or t.tools)]
             return turns[a], turns[b], max(worked) if worked else turns[a].ts
     return None
@@ -282,14 +298,15 @@ def resolve_since(spec, turns, absence, now):
 
 
 def ask_of(turn):
-    """AI 在这一轮结尾问了用户什么。没有 wrap_up 的旧记录，退而取以问号结尾的最后一句话。"""
+    """What the AI asked the user at the end of this turn. Older transcripts without a wrap-up
+    fall back to the question lines at the end of the AI's last text."""
     if turn.ask:
         opts = [o for o in turn.options if o]
-        return turn.ask + (f"［{' / '.join(opts)}］" if opts else "")
+        return turn.ask + (f" [{' / '.join(opts)}]" if opts else "")
     text = turn.final.strip()
     if not clean(text).endswith(("？", "?")):
         return ""
-    # 没有 wrap_up 时，AI 常在结尾列出好几个问题；按行取带问号的句子，保住每个问题的开头
+    # Without a wrap-up, the AI often lists several questions at the end; keep each question's opening
     lines = [clean(line) for line in text.splitlines() if line.strip()]
     asked = [line for line in lines[-6:] if "？" in line or "?" in line]
     return cut(" ".join(asked[-4:]), 300)
@@ -310,17 +327,18 @@ def ledger_lines(turns, limit):
     lines, prev = [], None
     for t in turns:
         if t.kind in ("human", "peer") and not CONTINUE_RE.match(t.text):
-            who = "你" if t.kind == "human" else "其他会话转达"
+            who = "you" if t.kind == "human" else "relayed by another session"
             asked = ask_of(prev) if prev else ""
-            # 长回复里的方向和纠偏最容易在 recap 里丢，打星并多留一些字
-            star = "⭐方向 " if len(t.text) >= 30 and DIRECTION_RE.search(t.text) else ""
+            # Directions and corrections in long replies are what recaps lose most easily:
+            # star them and keep more of the text
+            star = "⭐ direction " if len(t.text) >= 30 and DIRECTION_RE.search(t.text) else ""
             n = 240 if star else 130
             if asked:
-                lines.append(f"- {fmt(t.ts)} · AI 问：{cut(asked, 260)} → {star}{who}：{cut(t.text, n)}")
+                lines.append(f"- {fmt(t.ts)} · AI asked: {cut(asked, 260)} → {star}{who}: {cut(t.text, n)}")
             else:
-                lines.append(f"- {fmt(t.ts)} · {star}{who}：{cut(t.text, n)}")
+                lines.append(f"- {fmt(t.ts)} · {star}{who}: {cut(t.text, n)}")
         for q, a, answered in t.choices:
-            lines.append(f"- {fmt(answered)} · 选择题：{cut(q, 110)} → 你：{cut(a, 100)}")
+            lines.append(f"- {fmt(answered)} · multiple choice: {cut(q, 110)} → you: {cut(a, 100)}")
         prev = t
     return lines[-limit:]
 
@@ -334,26 +352,27 @@ def timeline_lines(turns, since, max_ai):
         if t.kind == "command":
             out.append(f"- {fmt(t.ts)} · {t.text}")
         else:
-            label = {"human": "你", "peer": "其他会话", "event": "后台通知"}.get(t.kind, t.kind)
-            out.append(f"\n### {fmt(t.ts)} · {label}：{cut(t.text, 300)}")
+            label = {"human": "you", "peer": "another session", "event": "background event"}.get(t.kind, t.kind)
+            out.append(f"\n### {fmt(t.ts)} · {label}: {cut(t.text, 300)}")
             asked = ask_of(prev) if prev else ""
             if t.kind != "event" and asked and len(t.text) <= 30:
-                out.append(f"- 回应的是：{cut(asked, 260)}")
+                out.append(f"- In reply to: {cut(asked, 260)}")
             for q, a, answered in t.choices:
-                out.append(f"- 选择题（{fmt(answered)} 回答）：{cut(q, 150)} → 你选：{cut(a, 120)}")
+                out.append(f"- Multiple choice (answered {fmt(answered)}): {cut(q, 150)} → you chose: {cut(a, 120)}")
         if t.kind != "command":
             conclusion = t.recap or clean(t.final)
             if conclusion:
                 end = fmt(t.last_ts) if t.last_ts else fmt(t.ts)
-                out.append(f"- AI 本轮（工具 {t.tools} 次，到 {end}）：{cut(conclusion, max_ai)}")
-            # 用户问了实质性问题时，AI 回答的开头通常就是结论，值得多留一点
+                out.append(f"- AI this turn ({t.tools} tool calls, until {end}): {cut(conclusion, max_ai)}")
+            # When the user asked something substantial, the opening of the AI's answer is usually
+            # its conclusion, so keep a little more of it
             if t.recap and t.final and len(t.text) >= 30:
-                out.append(f"- AI 回答开头：{cut(clean(t.final), 300)}")
+                out.append(f"- AI's answer opens with: {cut(clean(t.final), 300)}")
         if t.ask:
-            out.append(f"- AI 留给你的问题：{cut(ask_of(t), 160)}")
-        # 最后一轮可能还在进行：只看结论会落后，补上最近几段进展
+            out.append(f"- AI's question to you: {cut(ask_of(t), 160)}")
+        # The last turn may still be running: its conclusion can lag behind, so add the latest notes
         if t is turns[-1] and t.notes:
-            out.append("- 最新进展（这一轮可能还没结束）：")
+            out.append("- Latest progress (this turn may still be running):")
             for when, note in t.notes:
                 out.append(f"  - {fmt(when)} {cut(clean(note), 240)}")
         prev = t
@@ -361,8 +380,9 @@ def timeline_lines(turns, since, max_ai):
 
 
 def list_projects(limit=10):
-    """列出最近活跃的项目（按会话记录的修改时间），从记录里读出项目路径。"""
-    skip = ("scratch-workspaces", "\\AppData\\Local\\Temp", "\\.claude\\")  # 临时文件夹和定时任务不算项目
+    """List recently active projects (by transcript modification time), reading each project's path
+    from its transcript."""
+    skip = ("scratch-workspaces", "\\AppData\\Local\\Temp", "\\.claude\\")  # scratch folders and scheduled jobs
     rows = []
     for d in PROJECTS_ROOT.iterdir() if PROJECTS_ROOT.is_dir() else []:
         files = list(d.glob("*.jsonl"))
@@ -378,7 +398,7 @@ def list_projects(limit=10):
                     break
         if cwd and not any(s in cwd for s in skip):
             rows.append((latest.stat().st_mtime, cwd))
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # 中文路径按 UTF-8 输出，避免终端乱码
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # print non-ASCII paths as UTF-8
     for mtime, cwd in sorted(rows, reverse=True)[:limit]:
         print(f"{datetime.fromtimestamp(mtime).strftime('%m-%d %H:%M')}  {cwd}")
 
@@ -387,75 +407,79 @@ def build(args):
     project = os.path.abspath(args.project)
     tdir = Path(args.transcripts_dir) if args.transcripts_dir else find_transcript_dir(project)
     if not tdir or not tdir.is_dir():
-        sys.exit(f"没找到这个项目的会话记录：{project}（查找位置：{PROJECTS_ROOT}）")
+        sys.exit(f"No transcripts found for this project: {project} (looked in {PROJECTS_ROOT})")
     until = parse_time(args.until) if args.until else None
     now = until or datetime.now().astimezone()
     turns, compacts, sessions = load(tdir, until)
     if not turns:
-        sys.exit(f"会话记录里没有可用的消息：{tdir}")
+        sys.exit(f"No usable messages in the transcripts: {tdir}")
 
     absence = find_absence(turns, timedelta(hours=args.gap_hours))
     since = resolve_since(args.since, turns, absence, now)
 
-    head = [f"# 会话摘要：{Path(project).name}", "", f"- 项目路径：{project}"]
+    head = [f"# Session digest: {Path(project).name}", "", f"- Project path: {project}"]
     head.append(
-        "- 会话记录："
-        + "；".join(f"{s}（你的消息 {n} 条，{fmt(a)} → {fmt(b)}）" for s, n, a, b in sessions)
+        "- Transcripts: "
+        + "; ".join(f"{s} ({n} messages from you, {fmt(a)} → {fmt(b)})" for s, n, a, b in sessions)
     )
-    head.append(f"- 截至：{fmt(now)}（本地时间）" + ("，回放模式" if until else ""))
+    head.append(f"- As of: {fmt(now)} (local time)" + (", replay mode" if until else ""))
     if absence:
         left, back, last = absence
         head.append(
-            f"- 离开检测：你上次发言 {fmt(left.ts)}，{fmt(back.ts)} 回来，离开约 {hours(back.ts - left.ts):.0f} 小时；"
-            f"这期间 AI 自己工作到 {fmt(last)}"
+            f"- Absence: you last spoke at {fmt(left.ts)} and came back at {fmt(back.ts)}, "
+            f"about {hours(back.ts - left.ts):.0f} hours away; meanwhile the AI kept working until {fmt(last)}"
         )
     else:
-        head.append(f"- 离开检测：没有发现 ≥{args.gap_hours:g} 小时的空档")
-    # 用户最后一次在这个项目里：发消息、斜杠命令、回答选择题都算
+        head.append(f"- Absence: no gap of {args.gap_hours:g} hours or more")
+    # When the user was last here: typed messages, slash commands and multiple-choice answers all count
     seen = [t.ts for t in turns if t.kind in ("human", "command")]
     seen += [answered for t in turns for _, _, answered in t.choices]
     worked = [t.last_ts for t in turns if t.last_ts and (t.final or t.tools)]
     if seen:
         head.append(
-            f"- 你最后一次在这个项目里：{fmt(max(seen))}；"
-            f"AI 最后一次活动：{fmt(max(worked)) if worked else '无'}"
+            f"- You were last in this project at {fmt(max(seen))}; "
+            f"last AI activity: {fmt(max(worked)) if worked else 'none'}"
         )
-    head.append(f"- 时间线覆盖：{fmt(since) if since else '全部历史'} → {fmt(now)}")
+    head.append(f"- Timeline covers: {fmt(since) if since else 'all history'} → {fmt(now)}")
     if compacts:
-        head.append(f"- 上下文压缩：共 {len(compacts)} 次，最近一次 {fmt(compacts[-1][0])}")
+        head.append(f"- Context compactions: {len(compacts)}, latest at {fmt(compacts[-1][0])}")
 
     body = []
     if compacts:
         body += [
             "",
-            f"## 最近一次上下文压缩摘要（{fmt(compacts[-1][0])}，节选）",
-            "这是压缩那一刻 AI 对整个会话的总结，可当作背景；之后发生的事看下面的时间线。",
+            f"## Latest context-compaction summary ({fmt(compacts[-1][0])}, excerpt)",
+            "The AI's summary of the whole session at the moment of compaction; use it as background. "
+            "What happened afterwards is in the timeline below.",
             "",
             compact_excerpt(compacts[-1][1]),
         ]
     body += [
         "",
-        "## 决策台账（全程，按时间）",
-        "短回复已和 AI 当时的问题拼在一起；⭐方向 = 用户在表达方向或纠偏。",
+        "## Decision ledger (all time, chronological)",
+        "Short replies are paired with the question the AI asked; ⭐ direction = the user stating a direction "
+        "or correcting course.",
         "",
     ]
     body += ledger_lines(turns, args.ledger_max)
-    body += ["", f"## 时间线（{fmt(since) if since else '全部'} → {fmt(now)}）"]
+    body += ["", f"## Timeline ({fmt(since) if since else 'all'} → {fmt(now)})"]
     body += timeline_lines(turns, since, args.max_ai)
     return "\n".join(head + body) + "\n", tdir
 
 
 def main():
-    ap = argparse.ArgumentParser(description="把项目的 Claude Code 会话记录压缩成 recap 摘要")
-    ap.add_argument("--project", default=os.getcwd(), help="项目目录（默认当前目录）")
-    ap.add_argument("--since", default="auto", help="auto（默认：自用户上次离开）| all | 36h | 3d | ISO 时间")
-    ap.add_argument("--until", help="ISO 时间；只看这之前的记录（回放测试用）")
-    ap.add_argument("--gap-hours", type=float, default=4.0, help="多长的空档算离开（默认 4 小时）")
-    ap.add_argument("--max-ai", type=int, default=500, help="每轮 AI 结论最多保留多少字")
-    ap.add_argument("--ledger-max", type=int, default=80, help="决策台账最多保留多少条（保留最近的）")
-    ap.add_argument("--transcripts-dir", help="直接指定会话记录目录（自动查找失败时用）")
-    ap.add_argument("--out", help="输出文件；'-' 表示打印到屏幕；默认写进系统临时目录")
-    ap.add_argument("--list-projects", action="store_true", help="列出最近活跃的项目（不知道要回顾哪个项目时用）")
+    ap = argparse.ArgumentParser(description="Condense a project's Claude Code transcripts into a recap digest")
+    ap.add_argument("--project", default=os.getcwd(), help="project folder (default: the current folder)")
+    ap.add_argument("--since", default="auto",
+                    help="auto (default: since the user last left) | all | 36h | 3d | an ISO time")
+    ap.add_argument("--until", help="ISO time; ignore records after it (for replay tests)")
+    ap.add_argument("--gap-hours", type=float, default=4.0, help="how long a gap counts as leaving (default 4)")
+    ap.add_argument("--max-ai", type=int, default=500, help="max characters kept from each AI conclusion")
+    ap.add_argument("--ledger-max", type=int, default=80, help="max ledger entries (keeps the latest)")
+    ap.add_argument("--transcripts-dir", help="transcript folder, if it can't be found automatically")
+    ap.add_argument("--out", help="output file; '-' prints to the console; default: the system temp folder")
+    ap.add_argument("--list-projects", action="store_true",
+                    help="list recently active projects (use when you don't know which project to recap)")
     args = ap.parse_args()
 
     if args.list_projects:

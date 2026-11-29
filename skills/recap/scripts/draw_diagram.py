@@ -1,40 +1,45 @@
 #!/usr/bin/env python3
-"""draw_diagram.py: 把一份简单的 JSON 描述画成架构图 PNG（中文正常显示）。
+"""draw_diagram.py: render a small JSON description as an architecture diagram PNG (CJK text supported).
 
-recap 的第三部分要一张当前架构图。内嵌小部件在有些界面不显示，图片在哪都能看，
-所以用这个脚本出图，再把 PNG 发给用户。需要 matplotlib；没有的话只用正文里的文字框图。
+Part three of a recap needs a diagram of the current architecture. Inline widgets don't display
+in some interfaces, while an image shows up anywhere, so render it with this script and send the
+PNG to the user. Requires matplotlib; without it, use only the text diagram in the brief.
 
-用法：
+Usage:
   python draw_diagram.py spec.json out.png
 
-spec.json 有两种写法，任选其一。
+spec.json can be written in either of two ways.
 
-1）按行自动排版（简单，推荐）：从上到下一行是一层，同一行的框平均分布；箭头用 id 连。
+1) Automatic row layout (simple, recommended): one row per layer from top to bottom; boxes in a
+   row are spread evenly; arrows connect box ids.
 {
   "rows": [
-    [{"id": "ext", "title": "外部数据", "sub": "行情接口 · 新闻网站", "color": "gray"}],
-    [{"id": "gh", "title": "GitHub 自动任务", "sub": "取行情 · 记账", "color": "teal"},
-     {"id": "ai", "title": "主管 agent", "sub": "读账本 · 定组合", "color": "purple"}],
-    [{"id": "repo", "title": "私有仓库", "sub": "账本 · 判断", "color": "teal"}]
+    [{"id": "ext", "title": "External data", "sub": "Prices · News", "color": "gray"}],
+    [{"id": "jobs", "title": "Nightly jobs", "sub": "Fetch · Settle", "color": "teal"},
+     {"id": "agent", "title": "Manager agent", "sub": "Reads ledger · Decides", "color": "purple"}],
+    [{"id": "repo", "title": "Private repo", "sub": "Ledger · Daily calls", "color": "teal"}]
   ],
   "arrows": [
-    {"from": "ext", "to": "gh", "label": "取行情"},
-    {"from": "ai", "to": "ext", "label": "上网取数（新）", "dashed": true}
+    {"from": "ext", "to": "jobs", "label": "fetch"},
+    {"from": "agent", "to": "ext", "label": "search the web (new)", "dashed": true}
   ],
-  "legend": "紫色是 AI，虚线是新加的"
+  "legend": "Purple = AI · Dashed = new"
 }
-同一对框之间的往返箭头会自动左右错开。跨好几行的箭头可能穿过中间的框，那种图用坐标写法。
+Round-trip arrows between the same pair of boxes are offset automatically. An arrow that spans
+several rows may cross the boxes in between; use the coordinate format for such diagrams.
 
-2）坐标写法（完全控制）：画布宽 680，左右各留 40；框写 x、y、w、h（y 向下增大）。
-   "container": true 的框画成外框，标题放在左上角。箭头的 from / to 写 [x, y] 坐标，
-   label_at 指定标注位置，label_ha 可选 "left"（默认）或 "right"。可以写 "height" 定画布高度。
-   完整例子见 ../references/diagram-example.json。
+2) Coordinate format (full control): the canvas is 680 wide with a 40 margin on each side; boxes
+   take x, y, w, h (y grows downward). A box with "container": true is drawn as an enclosing frame
+   with its title in the top-left corner. Arrow "from" / "to" are [x, y] points; "label_at" places
+   the label and "label_ha" can be "left" (default) or "right". "height" sets the canvas height.
+   See ../references/diagram-example.json for a complete example.
 
-通用字段：
-  color：gray / teal / purple / coral / blue / amber。同类东西用同一种颜色，全图两三种就够。
-  dashed：true 画虚线，用来标"最近新加的"。
-  both：true 画双向箭头。
-  legend：图底部的一行说明，讲清颜色和虚线各代表什么。
+Common fields:
+  color: gray / teal / purple / coral / blue / amber. Use one color per kind of thing; two or
+         three colors per diagram is plenty.
+  dashed: true draws a dashed outline or arrow, for marking what's new or not yet wired in.
+  both: true draws a two-way arrow.
+  legend: one line at the bottom explaining what the colors and dashes mean.
 """
 import json
 import sys
@@ -45,14 +50,14 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.patches import FancyBboxPatch  # noqa: E402
 
-# 依次尝试各平台常见的中文字体，matplotlib 用第一个装了的
+# Try the common CJK fonts on each platform; matplotlib uses the first one installed
 plt.rcParams["font.sans-serif"] = [
     "Microsoft YaHei", "PingFang SC", "Heiti SC", "Noto Sans CJK SC",
     "Source Han Sans SC", "WenQuanYi Micro Hei", "SimHei", "DejaVu Sans",
 ]
 plt.rcParams["axes.unicode_minus"] = False
 
-RAMPS = {  # 填充、边框、标题、副标题
+RAMPS = {  # fill, border, title, subtitle
     "gray": ("#F1EFE8", "#5F5E5A", "#444441", "#5F5E5A"),
     "teal": ("#E1F5EE", "#0F6E56", "#085041", "#0F6E56"),
     "purple": ("#EEEDFE", "#534AB7", "#3C3489", "#534AB7"),
@@ -66,7 +71,7 @@ WIDTH, MARGIN, BOX_H, ROW_GAP, COL_GAP = 680, 40, 56, 70, 30
 
 
 def layout_rows(rows):
-    """按行排版：每行的框等宽分布。返回带坐标的框列表和内容底边。"""
+    """Row layout: boxes in each row get equal widths. Returns the placed boxes and the content's bottom edge."""
     boxes, y = [], 30
     for row in rows:
         n = len(row)
@@ -78,12 +83,13 @@ def layout_rows(rows):
 
 
 def endpoints(a, b):
-    """两个框之间箭头的起止点：横向有重叠就在重叠段中间画竖线，否则连上下边的中点。"""
-    if a["y"] + a["h"] <= b["y"]:  # a 在 b 上面
+    """Start and end points of an arrow between two boxes: a vertical line through the middle of their
+    horizontal overlap if there is one, otherwise a line between the centers of the facing edges."""
+    if a["y"] + a["h"] <= b["y"]:  # a is above b
         y1, y2 = a["y"] + a["h"] + 2, b["y"] - 2
-    elif b["y"] + b["h"] <= a["y"]:  # a 在 b 下面
+    elif b["y"] + b["h"] <= a["y"]:  # a is below b
         y1, y2 = a["y"] - 2, b["y"] + b["h"] + 2
-    elif a["x"] < b["x"]:  # 同一行：连左右两边
+    elif a["x"] < b["x"]:  # same row: connect the side edges
         return (a["x"] + a["w"] + 2, a["y"] + a["h"] / 2), (b["x"] - 2, b["y"] + b["h"] / 2)
     else:
         return (a["x"] - 2, a["y"] + a["h"] / 2), (b["x"] + b["w"] + 2, b["y"] + b["h"] / 2)
@@ -134,7 +140,7 @@ def draw_arrow(ax, p1, p2, a, label_side="right"):
 
 def main():
     if len(sys.argv) != 3:
-        sys.exit("用法：python draw_diagram.py spec.json out.png")
+        sys.exit("usage: python draw_diagram.py spec.json out.png")
     with open(sys.argv[1], encoding="utf-8") as fh:
         spec = json.load(fh)
     if "rows" in spec:
@@ -149,9 +155,9 @@ def main():
     fig = plt.figure(figsize=(WIDTH / 100, height / 100), dpi=100)
     ax = fig.add_axes([0, 0, 1, 1])
     ax.set_xlim(0, WIDTH)
-    ax.set_ylim(height, 0)  # y 向下增大，和坐标写法一致
+    ax.set_ylim(height, 0)  # y grows downward, matching the coordinate format
     ax.axis("off")
-    for b in sorted(boxes, key=lambda b: not b.get("container", False)):  # 先画外框
+    for b in sorted(boxes, key=lambda b: not b.get("container", False)):  # frames first
         draw_box(ax, b)
 
     arrows = spec.get("arrows", [])
@@ -164,14 +170,14 @@ def main():
         if isinstance(a["from"], str) and isinstance(a["to"], str):
             p1, p2 = endpoints(by_id[a["from"]], by_id[a["to"]])
             group = pairs[frozenset((a["from"], a["to"]))]
-            if len(group) > 1 and p1[0] == p2[0]:  # 同一对框之间的往返箭头：左右错开
+            if len(group) > 1 and p1[0] == p2[0]:  # round trip between the same boxes: offset sideways
                 shift = (group.index(a) - (len(group) - 1) / 2) * 40
                 p1, p2 = (p1[0] + shift, p1[1]), (p2[0] + shift, p2[1])
                 side = "left" if shift < 0 else "right"
         elif isinstance(a["from"], list) and isinstance(a["to"], list):
             p1, p2 = tuple(a["from"]), tuple(a["to"])
         else:
-            sys.exit(f"箭头的 from 和 to 要么都写框的 id，要么都写 [x, y] 坐标：{a}")
+            sys.exit(f"An arrow's from and to must both be box ids or both be [x, y] points: {a}")
         draw_arrow(ax, p1, p2, a, side)
 
     if legend:

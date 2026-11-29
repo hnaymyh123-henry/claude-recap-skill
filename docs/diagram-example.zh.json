@@ -1,0 +1,23 @@
+{
+  "height": 580,
+  "boxes": [
+    {"id": "ext", "x": 40, "y": 30, "w": 600, "h": 56, "color": "gray", "title": "外部数据", "sub": "店铺后台订单 · 顾客评论 · 搜索关键词"},
+    {"id": "job", "x": 40, "y": 195, "w": 260, "h": 56, "color": "teal", "title": "夜间自动任务", "sub": "拉订单 · 采评论 · 结算账本"},
+    {"id": "cloud", "x": 330, "y": 120, "w": 310, "h": 206, "color": "gray", "title": "云端 agent · 每天 8:00", "container": true},
+    {"id": "manager", "x": 350, "y": 158, "w": 270, "h": 56, "color": "purple", "title": "店长 agent", "sub": "读账本 · 定订单和价格 · 写判断"},
+    {"id": "scout", "x": 350, "y": 250, "w": 135, "h": 56, "color": "purple", "title": "选书员 agent", "sub": "找值得补货的书"},
+    {"id": "reviews", "x": 500, "y": 250, "w": 120, "h": 56, "color": "purple", "title": "读评论（待接）", "sub": "还读不到", "dashed": true},
+    {"id": "repo", "x": 40, "y": 380, "w": 600, "h": 56, "color": "teal", "title": "私有仓库（所有状态都在这里）", "sub": "订单 · 评论 · 账本 · 每日判断"},
+    {"id": "me", "x": 220, "y": 470, "w": 240, "h": 56, "color": "gray", "title": "你和维护会话", "sub": "建工具 · 修数据 · 写说明"}
+  ],
+  "arrows": [
+    {"from": [165, 88], "to": [165, 193], "label": "拉订单、采评论", "label_at": [175, 140]},
+    {"from": [417, 217], "to": [417, 247], "both": true},
+    {"from": [560, 217], "to": [560, 247], "both": true, "dashed": true},
+    {"from": [430, 328], "to": [430, 378], "label": "交订单和价格", "label_at": [420, 353], "label_ha": "right"},
+    {"from": [540, 378], "to": [540, 328], "label": "读账本和数据", "label_at": [550, 353]},
+    {"from": [165, 253], "to": [165, 378], "label": "写入、结算", "label_at": [175, 315]},
+    {"from": [340, 468], "to": [340, 438]}
+  ],
+  "legend": "紫色是 AI，青色是不带 AI 的自动任务和仓库，虚线是还没接上的部分"
+}

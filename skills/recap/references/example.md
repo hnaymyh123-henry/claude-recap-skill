@@ -1,78 +1,78 @@
-# 案例：一次没讲清楚的 recap（虚构项目 ShelfMind）
+# Example: a recap that didn't land (fictional project ShelfMind)
 
-> 虚构案例，用来示范写法。项目、人物和数字都是编的；失败的方式取自真实的长会话。
+> A fictional case used to demonstrate the writing. The project, people and numbers are made up; the failure mode comes from real long-running sessions.
 
-## 背景
+## Background
 
-ShelfMind 是一个让 AI 替一家小网上书店管补货和定价的系统。用户隔了大约 22 小时回到项目（03-12 22:10 最后发言，03-13 20:15 回来；这期间 AI 自己工作到早上 07:50），先处理了两件小事，然后问："再 recap 一下当前的状态"。
+ShelfMind lets AI agents run restocking and pricing for a small online bookstore. The user came back after about 22 hours (last message at 03-12 22:10, back at 03-13 20:15; meanwhile the AI kept working until 07:50 in the morning). After two small requests, they asked: "Recap the current status again."
 
-## 当时的回答（概要）
+## The answer they got (summary)
 
-- 第一行："一切都在等今晚：演练走完了 14 天里的 9 天……走完自动转成每天实时运行"
-- 一张"现状"表：run-12 的毛利 +3.1%、D-07 待定、评论采集约 3200 条、测试 86 项通过、额度
-- "今天做了什么"：关掉后台的邮件提醒、把历史回放排进计划、重启了一个定时任务
-- "接下来"：今晚跑完演练，以及转实时之后的一串待办
-- "还等你定的只有要不要升级店铺后台的套餐"
+- First line: "Everything is waiting on tonight: the rehearsal has done 9 of its 14 days… after that it switches to daily live runs automatically"
+- A "status" table: gross margin +3.1% for run-12, D-07 pending, about 3,200 reviews collected, 86 tests passing, quota usage
+- "What I did today": turned off email alerts in the shop backend, scheduled a historical replay, restarted a scheduled job
+- "Next": finish the rehearsal tonight, plus a list of to-dos for after going live
+- "The only thing waiting on you is whether to upgrade the shop backend plan"
 
-内容都对，信息也多。问题出在用户接下来的两条追问上。
+All accurate, and plenty of information. The trouble showed in the user's next two questions.
 
-## 用户的两条追问（= 这份 recap 漏掉的东西）
+## The user's two follow-ups (= what this recap missed)
 
-1. "为什么要先跑 14 天的演练，还要分好几晚？我们现在做的是整个流程的哪一环？评论采了三千多条，存在哪里？为什么不让店长自己去看？"
-   - 缺全貌：不知道在整个流程的哪一环，也不知道"演练"为什么存在。
-2. "我们前天不是说好了，让它每天根据真实的销售反馈调整吗？你现在说的好像又回到模拟了。"
-   - 缺理念这把尺子，也没有偏航检查。AI 回头查才发现：当天几轮都在讲演练和回放；评论每天在采，"让店长读到评论文本"却还在待办里，店长每天的判断只看得到销量数字。偏离是用户发现的，不是 recap 发现的。
+1. "Why run a 14-day rehearsal first, spread over several nights? Which part of the whole flow are we in right now? Where are the three thousand reviews stored? Why not let the manager read them itself?"
+   - Missing the big picture: no idea where in the flow they are, or why the rehearsal exists.
+2. "Didn't we agree the day before yesterday that it should adjust every day from real sales feedback? What you're describing sounds like simulation again."
+   - Missing the philosophy as a yardstick, and no drift check. Looking back, the AI found that every round that day had been about the rehearsal and the replay. Reviews were being collected every day, but "let the manager read review text" was still on the to-do list, so the manager's daily calls only saw sales numbers. The user discovered the drift, not the recap.
 
-## 早期使用反馈对格式的要求
+## What early users asked of the format
 
-- 先有大图，再落到最近的修改；不要用一句话概括开场。
-- 理念写成一段话，不要分点。
-- 篇幅一屏左右，信息密度高，说人话。
-- 架构要能画成图，而不是讲成历史。
+- Big picture first, then the recent changes; don't open with a one-line summary.
+- Write the philosophy as one paragraph, not as bullet points.
+- About one screen, dense, in plain language.
+- Draw the architecture as a diagram instead of telling it as history.
 
-所以简报是五部分（项目是什么 → 理念 → 现在的架构 → 离开前在做的事 → 下一步），一屏左右，像同事当面交代。
+So the brief has five parts (what the project is → philosophy → current architecture → what we were doing before you left → next steps), runs about one screen, and reads like a colleague briefing you face to face.
 
-## 按本 skill 应该怎么写（示意）
+## How this skill would write it (illustration)
 
-> *截至 03-13 20:40。你上次在这里是 03-12 22:10，之后 AI 把评论采集接上了线，演练也走到了第 9 天。*
+> *As of 03-13 20:40. You were last here at 03-12 22:10; since then the AI got review collection running and the rehearsal reached day 9.*
 >
-> **这是个什么项目。** ShelfMind 让 AI 替一家小网上书店管补货和定价，用一本模拟账本记盈亏，不动真实库存。选书员 agent 从销售数据里找值得补货的书；店长 agent 每天早上看账本，决定订多少、标什么价，并写下当天的判断（这周哪些书会卖得好）。数据靠夜间任务拉取，agent 每天早上在云端醒来，你的电脑不用开着。
+> **What this project is.** ShelfMind lets AI agents run restocking and pricing for a small online bookstore, tracked on a simulated ledger without touching real inventory. A scout agent finds titles worth restocking from sales data; a manager agent reads the ledger every morning, decides how much to order and what to charge, and writes down its call for the day (which books will sell this week). Nightly jobs pull the data and the agents wake up in the cloud each morning, so your computer can stay off.
 >
-> **理念。** 让 agent 每天根据真实的销售反馈自己调整，而不是拿去年的数据反复模拟。用你 03-11 的话说："让它从每天真实卖掉的书里学，别再靠模拟"。所以进步只看实时成绩；我们给事实和工具，不替店长做决定。
+> **Philosophy.** Let the agents adjust every day from real sales feedback instead of replaying last year's data. In your words (03-11): "let it learn from what actually sells each day, not from simulations." So progress is judged on live results only, and we supply facts and tools, not the manager's decisions.
 >
-> **现在的架构。**
+> **Current architecture.**
 >
 > ```
-> 外部数据：店铺后台订单、顾客评论（新）、搜索关键词（新）
->   │ 夜间自动任务拉订单、采评论、结算账本
+> External data: shop orders, customer reviews (new), search terms (new)
+>   │ nightly jobs pull orders, collect reviews, settle the ledger
 >   ▼
-> 私有仓库：订单、评论、账本、每日判断
->   │ 每天早上 8:00，云端 agent 醒来
+> Private repo: orders, reviews, ledger, daily calls
+>   │ every morning at 8:00 the cloud agents wake up
 >   ▼
-> 店长 ⇄ 选书员（评论还读不到，待接）
->   │ 交回订单和价格
+> Manager ⇄ Scout (reviews not readable yet, still to be wired in)
+>   │ submit orders and prices
 >   ▼
-> 夜间任务按真实销量记账
+> Nightly jobs settle on real sales
 > ```
 >
-> 一天转一圈：夜里拉数据、记账，早上店长读账本、做决定。标"新"的是 03-12 你说"什么数据都可以拿来用"之后加的采集。演练是转实时之前，先拿上个月的数据按同样的流程走 14 天，确认不出错。
+> One loop a day: data and settlement at night, decisions in the morning. The parts marked "new" came from your 03-12 request to use every kind of data. The rehearsal runs last month through the same loop for 14 days before going live, to make sure nothing breaks.
 >
-> **你离开前在做的事。**
-> - 评论和搜索词采集：03-12 上线，每天在采，但店长还读不到。
-> - 演练：14 天走完 9 天，今晚走完后自动转成每天实时运行；演练的数字不拿来做决定。
-> - 你今晚定了两件事：关掉后台邮件提醒；历史回放等实时攒够一个月再说。
+> **What we were doing before you left.**
+> - Review and search-term collection: live since 03-12 and collecting every day, but the manager can't read it yet.
+> - Rehearsal: 9 of 14 days done. It switches to daily live runs automatically after tonight, and its numbers aren't used for decisions.
+> - You decided two things tonight: turn off the backend email alerts, and wait with the historical replay until there's a month of live data.
 >
-> **下一步。** 离理念还差一块：评论在采，店长却读不到，它每天的判断其实只看销量数字。而且这一天的重心都在演练和回放这些支线上，实时那条主线没动。
-> 1. 把评论接进店长的输入（推荐）：在单独的分支上做，不影响今晚的演练。
-> 2. 先让实时裸跑一周看基线，但这一周的判断只基于销量。
+> **Next steps.** One gap against the philosophy: reviews are collected but never reach the manager, so its daily calls still see only sales numbers. And today's rounds went into side tracks like the rehearsal and the replay, while the live main line didn't move.
+> 1. Wire reviews into the manager's inputs (recommended). Build it on a separate branch so tonight's rehearsal is untouched.
+> 2. Let it run live for a week first to get a baseline, knowing the calls stay sales-only.
 >
-> 店铺后台要不要升级套餐等你定，不急。下一步走哪个？
+> Whether to upgrade the shop backend plan is your call, and there's no rush. Which way next?
 
-## 对照
+## Mapping
 
-| 当时的失分点 | 本 skill 里对应的写法 |
+| Where the old recap fell short | What this skill does instead |
 |---|---|
-| 看不出项目具体是什么 | 第一部分先讲清项目是什么、谁在做什么 |
-| 不知道在流程的哪一环、为什么要演练 | 第三部分画出当前架构图，标出最近改动的部分 |
-| 偏离约定要等用户发现 | 理念立好尺子，"下一步"开头先对照理念说差在哪 |
-| run-12、D-07 等代号直接甩出来 | 只用普通说法，陌生的词当场解释 |
+| You can't tell what the project actually is | Part one explains what the project is and who does what |
+| No idea where in the flow we are, or why there's a rehearsal | Part three draws the current architecture and marks recent changes |
+| The user had to discover the drift | The philosophy sets the yardstick, and "Next steps" opens by comparing against it |
+| Codes like run-12 and D-07 thrown in unexplained | Plain words, with unfamiliar terms explained on the spot |
