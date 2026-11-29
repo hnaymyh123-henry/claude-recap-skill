@@ -5,6 +5,7 @@
 - The skill's instructions, templates, worked example, script comments and digest output are now in English. The Chinese trigger phrases and Chinese writing guidance stay, and recap still answers in the language you ask in.
 - Templates moved to `skills/recap/assets/templates/`, following the standard Agent Skills layout (`scripts/`, `references/`, `assets/`).
 - `references/diagram-example.json` is now the English example; the Chinese one lives at `docs/diagram-example.zh.json`.
+- Clarified that the offer to create `docs/RECAP.md` comes in one sentence just before the closing question, so a brief still ends with a single question.
 
 ## 1.0.0 — 2026-11-29
 

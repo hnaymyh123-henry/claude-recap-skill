@@ -85,7 +85,7 @@ End with one question: which direction to take next. Don't start executing in th
 ## Step 4: the ledger
 
 - If `docs/RECAP.md` exists: after delivering the brief, update it (append new decisions, update the architecture and the current position, change last_recap), and say what you changed in one sentence at the end of the brief.
-- If it doesn't exist: don't create it on your own. On the first recap, ask once at the end whether to create it, and say what it's for: "the next recap will be faster, and drift checks get a baseline." Ask only once; if the user doesn't respond, don't ask again. If they agree, create it from `assets/templates/RECAP.md`.
+- If it doesn't exist: don't create it on your own. On the first recap, offer it in one sentence just before the closing question (the brief still ends with the one question about direction), and say what it's for: "the next recap will be faster, and drift checks get a baseline." Offer it only once; if the user doesn't take it up, don't bring it up again. If they agree, create it from `assets/templates/RECAP.md`.
 - If the project already keeps decision records such as DECISIONS.md or TAKEOVER.md, put pointers to them in the ledger instead of copying them.
 
 ## References
