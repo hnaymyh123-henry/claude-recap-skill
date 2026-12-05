@@ -246,7 +246,7 @@ def read_transcript(path, until):
             got = classify_prompt(text, kind)
             if got is None:
                 continue
-            cur = Turn(ts=ts, session=path.stem[:8], kind=got[0], text=got[1], last_ts=ts)
+            cur = Turn(ts=ts, session=path.stem, kind=got[0], text=got[1], last_ts=ts)
             turns.append(cur)
     return turns, compacts
 
@@ -324,8 +324,10 @@ def compact_excerpt(text, per_section=1500):
 
 
 def ledger_lines(turns, limit):
-    lines, prev = [], None
+    lines, previous_turns = [], {}
     for t in turns:
+        prev = previous_turns.get(t.session)
+        previous_turns[t.session] = t
         if t.kind in ("human", "peer") and not CONTINUE_RE.match(t.text):
             who = "you" if t.kind == "human" else "relayed by another session"
             asked = ask_of(prev) if prev else ""
@@ -339,15 +341,15 @@ def ledger_lines(turns, limit):
                 lines.append(f"- {fmt(t.ts)} · {star}{who}: {cut(t.text, n)}")
         for q, a, answered in t.choices:
             lines.append(f"- {fmt(answered)} · multiple choice: {cut(q, 110)} → you: {cut(a, 100)}")
-        prev = t
     return lines[-limit:]
 
 
 def timeline_lines(turns, since, max_ai):
-    out, prev = [], None
+    out, previous_turns = [], {}
     for t in turns:
+        prev = previous_turns.get(t.session)
+        previous_turns[t.session] = t
         if since and t.ts < since:
-            prev = t
             continue
         if t.kind == "command":
             out.append(f"- {fmt(t.ts)} · {t.text}")
@@ -375,7 +377,6 @@ def timeline_lines(turns, since, max_ai):
             out.append("- Latest progress (this turn may still be running):")
             for when, note in t.notes:
                 out.append(f"  - {fmt(when)} {cut(clean(note), 240)}")
-        prev = t
     return out
 
 
