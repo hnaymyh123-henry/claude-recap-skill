@@ -1,185 +1,60 @@
-# recap — a project re-entry briefing skill for Claude Code
+# recap · AI Agent 项目回顾助手
 
-English | [简体中文](./README.zh.md)
+**隔了三天再打开项目，你还记得自己为什么对 Agent 说「按第二个方案做」吗？**
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Claude Code](https://img.shields.io/badge/Claude%20Code-compatible-blue)](https://claude.com/claude-code)
-[![Agent Skill](https://img.shields.io/badge/type-Agent%20Skill-purple)](https://code.claude.com/docs/en/skills)
+对 Agent 说「帮我回顾一下这个项目」。recap 会把那句批复和当时的备选方案对上，再用项目文档和实际改动核对进度。你用一屏就能看清当初怎么定的、哪些已经做成、接下来该从哪里继续。换一个 Agent 接手，也可以从这份简报开始。
 
-You step away from a project for a day or two. When you come back, you no longer remember what you decided with Claude, why the architecture looks the way it does, or whether the work is still heading where you agreed. **recap** answers that in about one screen: the big picture first, then what changed and where to go next.
+简体中文 | [English](./README.en.md)
 
-Just say **"recap the project"** (or **"帮我 recap 一下项目"**) in any Claude Code session.
+## 快速开始
 
----
+把 [recap 技能目录](skills/recap/) 放进支持 Agent Skills 的工具所使用的技能目录。如果你的 Agent 可以读取 Markdown，也可以把技能目录放在工作区，直接告诉它：
 
-## Why recap?
+> 请按 skills/recap/SKILL.md 帮我回顾这个项目。结合交接文档、最近改动和我提供的对话，告诉我上次为什么这么定，还有什么需要我拍板。
 
-Long Claude Code sessions run for days and get compacted many times. recap was built from a review of hundreds of real prompts in sessions like that, and it targets the ways ordinary status updates fail:
+用 Codex、Cursor 或其他 Agent 时，可以提供当前对话、导出的聊天记录或交接文档。只有项目文件时也能回顾进度；无法从材料里确认的决策原因会标为「待确认」。Claude Code 另有本机会话自动提取和插件安装方式，见下文。
 
-| Ordinary status update | recap |
-|---|---|
-| Opens with progress and internal codes (`run-12`, `D-07`) | Opens with what the project is and why it exists |
-| Decisions made with replies like "go with the recommendation" are lost | Each short reply is matched to the question it answered |
-| You notice drift yourself, a day late | Every brief opens its next steps with a drift check against the agreed direction |
-| Architecture told as a history lesson | The current architecture as a diagram, with recent changes marked |
-| Two screens of detail | About one screen, in plain language |
+| 你可以这样问 | recap 会怎么答 |
+| --- | --- |
+| 「上次做到哪了？」 | 给一份完整简报，标出上次离开时还在做的事 |
+| 「现在有什么需要我拍板？」 | 先回答哪件事需要你决定，再补上判断所需的背景 |
+| 「帮我梳理一下现在的架构」 | 展开架构图，解释数据怎么走、最近改了哪里、为什么改 |
+| 「写个交接给 Codex」 | 除了简报，还附一段可以直接交给 Codex 的提示词 |
+| 隔了很久回来，只说「继续」 | 先用三行交代这期间的变化、当前进度和下一步，再接着做 |
 
-## What you get
+## 一份回顾长什么样
 
-Five parts, always in this order:
+以虚构的网上书店 ShelfMind 为例。上次讨论时，你让店长参考顾客评论来决定补哪些书。几天后，项目记录里写着「评论采集已上线」。这时 recap 会再核对一步：**每天做补货决定的店长，已经能读到这些评论了吗？**
 
-1. **What this project is**: the roles, what each one does, where it runs.
-2. **Philosophy**: one paragraph that quotes your own words. It is the yardstick for drift.
-3. **Current architecture**: a top-down text diagram that shows up anywhere, plus an optional PNG.
-4. **What we were doing before you left**: two to four items, with honest status.
-5. **Next steps**: a drift check first, then two or three directions with their costs and a recommendation.
+| 简报的五部分 | 书店里的例子 |
+| --- | --- |
+| 项目目标 | 选书助手找出值得补货的书，店长每天决定订多少、卖什么价，再用模拟账本检验判断。 |
+| 当初的约定 | 你说过「让它从每天真实卖掉的书里学」。因此要看每天实际卖出了什么，才能判断补货决定是否有效。 |
+| 当前架构 | 夜间任务把订单、评论和搜索词写进仓库。店长早上读取销量和账本，目前还读不到评论。 |
+| 上次离开时的工作 | 评论采集已经上线，接入店长的工作还没完成。上线前的演练已走到第 9 天，共 14 天。 |
+| 下一步 | 建议先在单独的分支把评论接给店长，今晚的演练可以照常跑。另一个选择是先记录一周只看销量时的表现，留作比较。 |
 
-It adapts to how you ask. "Walk me through the architecture" gets the same five parts in more depth. "Write a handoff for Codex" adds a copy-paste prompt for the next agent. Coming back after a long break and typing only "continue" gets a three-line recap before work resumes.
+![ShelfMind 的数据流：夜间采集订单和评论，早上由店长决定补货与定价](docs/example-architecture.zh.png)
 
-<details>
-<summary>Example brief (fictional project)</summary>
+简报正文会附文字架构图，标出最近改动的部分。需要 PNG 时，可另外安装 `matplotlib`（`python -m pip install matplotlib`）。
 
-> *As of 03-13 20:40. You were last here at 03-12 22:10; since then the agents started collecting reviews and the rehearsal reached day 9.*
->
-> **What this project is.** ShelfMind lets AI agents run restocking and pricing for a small online bookstore, tracked on a simulated ledger. A scout agent finds titles worth restocking; a manager agent reads the ledger every morning, sets orders and prices, and writes down its call for the week. Nightly jobs pull the data and the agents wake up in the cloud each morning, so your laptop can stay off.
->
-> **Philosophy.** Let the agents adjust from real daily sales instead of replaying last year's data. In your words (03-11): "let it learn from what actually sells each day, not from simulations." So progress is judged on live results only, and we supply facts and tools, not decisions.
->
-> **Current architecture.**
->
-> ```
-> External data: shop orders, customer reviews (new), search terms (new)
->   │ nightly jobs pull orders, collect reviews, settle the ledger
->   ▼
-> Private repo: orders, reviews, ledger, daily calls
->   │ every morning at 8:00 the cloud agents wake up
->   ▼
-> Manager ⇄ Scout (reviews not readable yet)
->   │ submit orders and prices
->   ▼
-> Nightly jobs settle on real sales
-> ```
->
-> One loop a day: data and settlement at night, decisions in the morning. The parts marked "new" came from your 03-12 request to use every kind of data. The rehearsal runs last month through the same loop for 14 days before going live.
->
-> **What we were doing before you left.**
-> - Review and search-term collection: live since 03-12, but the manager can't read the text yet.
-> - Rehearsal: day 9 of 14. It switches to live automatically after tonight, and its numbers aren't used for decisions.
->
-> **Next.** One gap against the philosophy: reviews are collected but never reach the manager, so its daily calls still see only sales numbers. And today's rounds went into the rehearsal rather than the live loop.
-> 1. Wire reviews into the manager's inputs (recommended). Build it on a branch so tonight's run is untouched.
-> 2. Run live for a week first to get a baseline, knowing the calls stay sales-only.
->
-> Which way next?
+## 它如何还原上次的决定
 
-</details>
+recap 先看项目已有的决策和交接记录，再从当前会话或你提供的聊天导出里找到当时的问题、备选方案和回复，最后核对项目文件和 Git 变更。两段对话来自不同 Agent 时，会分别注明来源。缺少上文的「同意」会保留为待确认，避免把它配到另一个会话的提议上。
 
-The optional PNG for the same project:
+使用 Claude Code 时，[会话摘要脚本](skills/recap/scripts/session_digest.py) 可以自动读取本机对应项目的记录，默认从最近一次间隔至少四小时的离开点开始回顾。脚本需要 Python 3.8+，结果写入系统临时目录。其他 Agent 可以直接阅读已有材料。首次建立长期回顾记录 `docs/RECAP.md` 前，recap 会先征得你的同意。
 
-![Example architecture diagram](docs/example-architecture.en.png)
+## Claude Code 插件安装
 
-## How it works
-
-```
-"recap the project"
-  │
-  ├─ 1. Read the project's own notes (DECISIONS, TAKEOVER, README, …) and the git log
-  ├─ 2. scripts/session_digest.py reads your local Claude Code transcripts (~/.claude/projects):
-  │      • how long you were away, and what the AI did meanwhile
-  │      • every decision, matched to the question it answered
-  │      • your explicit corrections, the latest compaction summary, work still in progress
-  ├─ 3. Think before writing: philosophy → current architecture → in-flight work → drift check
-  └─ 4. Write the five-part brief; optionally render the diagram with scripts/draw_diagram.py
-```
-
-recap is read-only. It never edits your project during a recap. It can keep a small ledger at `docs/RECAP.md`, but only if you say yes the first time it asks.
-
-## Install
-
-### Option A: Claude Code plugin
+在 Claude Code 中依次输入：
 
 ```text
 /plugin marketplace add hnaymyh123-henry/claude-recap-skill
 /plugin install project-recap@recap-skill
 ```
 
-Or in one step (Claude Code 2.1.275 or later):
+安装后可以直接说「帮我回顾一下项目」，也可以输入 `/project-recap:recap`。
 
-```text
-/plugin install project-recap --marketplace hnaymyh123-henry/claude-recap-skill
-```
+## 项目文件
 
-Installed as a plugin, the skill is listed as `/project-recap:recap`. It still triggers from natural language.
-
-### Option B: personal skill (manual)
-
-macOS / Linux:
-
-```bash
-git clone https://github.com/hnaymyh123-henry/claude-recap-skill.git
-cp -r claude-recap-skill/skills/recap ~/.claude/skills/recap
-```
-
-Windows (PowerShell):
-
-```powershell
-git clone https://github.com/hnaymyh123-henry/claude-recap-skill.git
-Copy-Item -Recurse claude-recap-skill\skills\recap "$HOME\.claude\skills\recap"
-```
-
-Copy only `skills/recap`, not the whole repository. Pick one option; installing both gives you two copies of the skill.
-
-### Optional: make the trigger deterministic
-
-Add this line to `~/.claude/CLAUDE.md` so every session uses recap when you ask:
-
-```markdown
-When I say "recap the project" (or "帮我 recap 一下项目"), use the recap skill and answer with its five-part brief.
-```
-
-## Usage
-
-| You say | You get |
-|---|---|
-| "recap the project", "catch me up", "where are we?" | The five-part brief |
-| "what needs my decision?" | A direct answer first, then the brief |
-| "walk me through the architecture" | The same five parts in more depth |
-| "write a handoff for Codex" | The brief plus a copy-paste prompt for the next agent |
-| "continue" after a long break | A three-line recap, then the work continues |
-
-Outside a project folder, recap lists your recently active projects and asks which one you mean.
-
-## Requirements
-
-- Claude Code (the CLI or the desktop app's Code tab). recap reads local transcripts, so it does not work in claude.ai web chats.
-- Python 3.8+. The digest uses the standard library only.
-- Optional: `matplotlib` for PNG diagrams (`pip install matplotlib`). Chinese labels use the first font found among Microsoft YaHei, PingFang SC, Noto Sans CJK SC and others.
-
-## Privacy
-
-Everything runs on your machine. The digest reads `~/.claude/projects` and writes its output to your system temp folder. The skill uploads nothing.
-
-## Repository layout
-
-```
-.claude-plugin/
-  marketplace.json     # makes this repository a plugin marketplace
-  plugin.json          # plugin metadata
-skills/recap/
-  SKILL.md             # the skill: workflow and writing rules
-  assets/templates/    # brief, deep, handoff, and the RECAP ledger
-  scripts/
-    session_digest.py  # transcript digest, decision reconstruction, --list-projects
-    draw_diagram.py    # JSON spec → PNG architecture diagram
-  references/          # a worked example (fictional) and a diagram spec
-docs/                  # images for this README, plus the Chinese diagram spec
-```
-
-## Notes and limitations
-
-- The instructions are in English, with Chinese trigger phrases and Chinese writing guidance built in. recap answers in the language you ask in.
-- Decision reconstruction works best on transcripts from recent Claude Code versions, where per-turn wrap-ups and multiple-choice answers are recognised. Older transcripts fall back to the last question in each reply.
-
-## License
-
-[MIT](LICENSE)
+[回顾流程](skills/recap/SKILL.md) · [简报与交接模板](skills/recap/assets/templates/) · [完整示例](skills/recap/references/example.md) · [MIT 许可证](LICENSE)
