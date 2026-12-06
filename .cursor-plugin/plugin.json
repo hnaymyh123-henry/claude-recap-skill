@@ -2,7 +2,7 @@
   "name": "project-recap",
   "displayName": "Recap — Where did we leave off?",
   "version": "1.1.1",
-  "description": "Pick up a project after a break. Recover why a decision was made, check what actually shipped, and hand the next step to a fresh agent.",
+  "description": "Back in a repo after a week away? Recap connects decisions from the notes or chats you share with changes in your workspace, so you can see what shipped, what’s still open, and where to pick up.",
   "author": {
     "name": "Henry Ma",
     "url": "https://github.com/hnaymyh123-henry"
