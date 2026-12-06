@@ -1,14 +1,24 @@
-# recap · Project briefings for AI agents
+# Recap · Where did we leave off?
 
-**Three days later, can you remember why you told your agent to go with option two?**
+You come back to a repo and find a note saying “review collection is live.” Last week you asked the restocking agent to use customer reviews. Is it actually reading them?
 
-Ask your agent to recap the project. It pairs your reply with the original options, checks what actually changed, and gives you a one-screen briefing on the decision, the current state and where to pick up. You can hand the same brief to another agent.
+**A Recap brief from ShelfMind, a fictional bookstore**
 
-English | [简体中文](README.md)
+| Your question | What Recap found |
+| --- | --- |
+| What did we decide? | Use both sales and customer reviews to decide what to restock. |
+| What shipped? | The nightly job saves reviews. The morning restocking job still reads only sales and the ledger. |
+| Where do I pick up? | Connect reviews to the restocking job on a separate branch so tonight’s rehearsal can run as planned. |
 
-## Get started
+[Install in Claude Code](#claude-code-installation) · [Use in Cursor or Codex](#use-in-cursor-or-codex) · [简体中文](README.md)
 
-Install the contents of `skills/recap/` with your agent’s skill loader. If your agent reads Markdown, put the directory in your workspace and ask it to follow `skills/recap/SKILL.md`. Give it the relevant project files and any chat export or handoff notes. With project files alone, it can summarize progress and flag missing decision history.
+## Use in Cursor or Codex
+
+Put the [recap skill directory](skills/recap/) in your workspace at `skills/recap/`. Open the project, share the relevant handoff notes or chat export, and ask:
+
+> Follow skills/recap/SKILL.md. Here are last week’s handoff notes. Check them against this workspace. Which decisions made it into the code, and what should I pick up today?
+
+With project files alone, Recap can report progress and flag decisions whose rationale is missing. Claude Code can also read local transcripts for the project automatically.
 
 ## What you get
 
