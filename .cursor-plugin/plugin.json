@@ -1,0 +1,20 @@
+{
+  "name": "project-recap",
+  "displayName": "Recap — Where did we leave off?",
+  "version": "1.1.1",
+  "description": "Pick up a project after a break. Recover why a decision was made, check what actually shipped, and hand the next step to a fresh agent.",
+  "author": {
+    "name": "Henry Ma",
+    "url": "https://github.com/hnaymyh123-henry"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/hnaymyh123-henry/claude-recap-skill",
+  "homepage": "https://github.com/hnaymyh123-henry/claude-recap-skill",
+  "logo": "assets/recap.svg",
+  "keywords": [
+    "project-recap",
+    "handoff",
+    "project-context",
+    "decisions"
+  ]
+}
