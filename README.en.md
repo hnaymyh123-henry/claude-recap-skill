@@ -1,181 +1,124 @@
-# Recap · Where did we leave off?
+[![Recap · Where did we leave off?](docs/media/recap-en.gif)](https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/recap-en.mp4)
 
-You come back to a repo and find a note saying “review collection is live.” Last week you asked the restocking agent to use customer reviews. Is it actually reading them?
+<p align="center">
+  <a href="./README.md">简体中文</a> · <b>English</b> &nbsp;
+  <a href="#use-in-codex-or-cursor">Codex / Cursor</a> · <a href="#install-in-claude-code">Claude Code</a> · <a href="./LICENSE">MIT</a>
+</p>
 
-**A Recap brief from ShelfMind, a fictional bookstore**
+# Recap · A project briefing skill for coding agents
 
-| Your question | What Recap found |
+**Three days ago you told Codex, “Go with option 2.” What was option 2?**
+
+Recap matches decisions in your chats and handoff notes to the code in your workspace. You get a short brief on what you agreed to, what shipped, and where to pick up.
+
+[▶ Watch the 32-second trailer](https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/recap-en.mp4)　 [▶ Animated Codex walkthrough · 32s](https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/recap-codex.mp4)　 [Read the sample brief](docs/shelfmind/BRIEF.md)
+
+## What shipped?
+
+The changelog for ShelfMind, a fictional bookstore, says “Review collection is live.” Does the restocking agent actually use those reviews?
+
+| Question | What Recap found |
 | --- | --- |
-| What did we decide? | Use both sales and customer reviews to decide what to restock. |
-| What shipped? | The nightly job saves reviews. The morning restocking job still reads only sales and the ledger. |
-| Where do I pick up? | Connect reviews to the restocking job on a separate branch so tonight’s rehearsal can run as planned. |
-
-[Install in Claude Code](#claude-code-installation) · [Use in Cursor or Codex](#use-in-cursor-or-codex) · [简体中文](README.md)
-
-## Use in Cursor or Codex
-
-Put the [recap skill directory](skills/recap/) in your workspace at `skills/recap/`. Open the project, share the relevant handoff notes or chat export, and ask:
-
-> Follow skills/recap/SKILL.md. Here are last week’s handoff notes. Check them against this workspace. Which decisions made it into the code, and what should I pick up today?
-
-With project files alone, Recap can report progress and flag decisions whose rationale is missing. Claude Code can also read local transcripts for the project automatically.
-
-## What you get
-
-Five parts, always in this order:
-
-1. **What this project is**: the roles, what each one does, where it runs.
-2. **Philosophy**: one paragraph that quotes your own words. It is the yardstick for drift.
-3. **Current architecture**: a top-down text diagram that shows up anywhere, plus an optional PNG.
-4. **What we were doing before you left**: two to four items, with honest status.
-5. **Next steps**: a drift check first, then two or three directions with their costs and a recommendation.
-
-It adapts to how you ask. "Walk me through the architecture" gets the same five parts in more depth. "Write a handoff for Codex" adds a copy-paste prompt for the next agent. Coming back after a long break and typing only "continue" gets a three-line recap before work resumes.
+| What was option 2? | In the [planning chat](docs/shelfmind/HANDOFF.md), the owner chose to use both sales and reviews. |
+| What does the code do? | The [nightly job](docs/shelfmind/jobs.py#L4-L6) saves reviews. The [morning job](docs/shelfmind/jobs.py#L9-L16) reads sales and stock levels, then ranks books by sales alone. |
+| Where should I start? | On a separate branch, add a test where ratings should change the ranking. Tonight’s rehearsal can still run. |
 
 <details>
-<summary>Example brief (fictional project)</summary>
+<summary><strong>Check it yourself</strong> · What happens if you swap the ratings?</summary>
 
-> *As of 03-13 20:40. You were last here at 03-12 22:10; since then the agents started collecting reviews and the rehearsal reached day 9.*
->
-> **What this project is.** ShelfMind lets AI agents run restocking and pricing for a small online bookstore, tracked on a simulated ledger. A scout agent finds titles worth restocking; a manager agent reads the ledger every morning, sets orders and prices, and writes down its call for the week. Nightly jobs pull the data and the agents wake up in the cloud each morning, so your laptop can stay off.
->
-> **Philosophy.** Let the agents adjust from real daily sales instead of replaying last year's data. In your words (03-11): "let it learn from what actually sells each day, not from simulations." So progress is judged on live results only, and we supply facts and tools, not decisions.
->
-> **Current architecture.**
->
-> ```
-> External data: shop orders, customer reviews (new), search terms (new)
->   │ nightly jobs pull orders, collect reviews, settle the ledger
->   ▼
-> Private repo: orders, reviews, ledger, daily calls
->   │ every morning at 8:00 the cloud agents wake up
->   ▼
-> Manager ⇄ Scout (reviews not readable yet)
->   │ submit orders and prices
->   ▼
-> Nightly jobs settle on real sales
-> ```
->
-> One loop a day: data and settlement at night, decisions in the morning. The parts marked "new" came from your 03-12 request to use every kind of data. The rehearsal runs last month through the same loop for 14 days before going live.
->
-> **What we were doing before you left.**
-> - Review and search-term collection: live since 03-12, but the manager can't read the text yet.
-> - Rehearsal: day 9 of 14. It switches to live automatically after tonight, and its numbers aren't used for decisions.
->
-> **Next.** One gap against the philosophy: reviews are collected but never reach the manager, so its daily calls still see only sales numbers. And today's rounds went into the rehearsal rather than the live loop.
-> 1. Wire reviews into the manager's inputs (recommended). Build it on a branch so tonight's run is untouched.
-> 2. Run live for a week first to get a baseline, knowing the calls stay sales-only.
->
-> Which way next?
+Run the example from the repository root. It uses only the Python standard library and fictional data in memory.
+
+```bash
+python docs/shelfmind/check.py
+```
+
+| Atlas rating | Fern rating | Restock order |
+| --- | --- | --- |
+| 1 | 5 | Atlas, Fern |
+| 5 | 1 | Atlas, Fern |
+
+With sales and inventory held constant, flipping both ratings leaves the order unchanged. The walkthrough shows this as a separate check. Recap reads the project without running experiments by default.
 
 </details>
 
-The optional PNG for the same project:
+## Use in Codex or Cursor
 
-![Example architecture diagram](docs/example-architecture.en.png)
+**Try the example.** Open this repository in Codex or Cursor and paste the prompt below. It limits the evidence to the handoff and code so you can compare the result with the [sample brief](docs/shelfmind/BRIEF.md).
 
-## How the optional Claude Code transcript integration works
-
-```
-"recap the project"
-  │
-  ├─ 1. Read the project's own notes (DECISIONS, TAKEOVER, README, …) and the git log
-  ├─ 2. scripts/session_digest.py reads your local Claude Code transcripts (~/.claude/projects):
-  │      • how long you were away, and what the AI did meanwhile
-  │      • every decision, matched to the question it answered
-  │      • your explicit corrections, the latest compaction summary, work still in progress
-  ├─ 3. Think before writing: philosophy → current architecture → in-flight work → drift check
-  └─ 4. Write the five-part brief; optionally render the diagram with scripts/draw_diagram.py
+```text
+Use skills/recap/SKILL.md to recap the fictional ShelfMind project.
+Use only docs/shelfmind/HANDOFF.md and docs/shelfmind/jobs.py as project evidence.
+What was option 2? What shipped? Give me a short brief and one next step.
 ```
 
-recap is read-only. It never edits your project during a recap. It can keep a small ledger at `docs/RECAP.md`, but only if you say yes the first time it asks.
+**Try your own project.** Copy the entire [skills/recap directory](skills/recap/) into your workspace at `skills/recap/`. Include relevant handoff notes or a chat export, then ask your agent.
 
-## Claude Code installation
+```text
+Follow skills/recap/SKILL.md. Check our last decisions against the code.
+What shipped, and where should I pick up today?
+```
 
-### Claude Code plugin
+With files alone, Recap reports what it can verify and flags missing reasons for decisions.
+
+## Install in Claude Code
+
+Run these two commands in Claude Code.
 
 ```text
 /plugin marketplace add hnaymyh123-henry/claude-recap-skill
 /plugin install project-recap@recap-skill
 ```
 
-Or in one step (Claude Code 2.1.275 or later):
+Then say “Recap the project” or type `/project-recap:recap`.
 
-```text
-/plugin install project-recap --marketplace hnaymyh123-henry/claude-recap-skill
-```
+<details>
+<summary>Manual installation as a personal Claude Code skill</summary>
 
-Installed as a plugin, the skill is listed as `/project-recap:recap`. It still triggers from natural language.
+Choose either the plugin or the personal skill to avoid duplicate entries.
 
-### Claude Code personal skill (manual)
-
-macOS / Linux:
+**macOS or Linux**
 
 ```bash
 git clone https://github.com/hnaymyh123-henry/claude-recap-skill.git
-cp -r claude-recap-skill/skills/recap ~/.claude/skills/recap
+mkdir -p ~/.claude/skills
+cp -r claude-recap-skill/skills/recap ~/.claude/skills/
 ```
 
-Windows (PowerShell):
+**Windows PowerShell**
 
 ```powershell
 git clone https://github.com/hnaymyh123-henry/claude-recap-skill.git
-Copy-Item -Recurse claude-recap-skill\skills\recap "$HOME\.claude\skills\recap"
+New-Item -ItemType Directory -Force "$HOME\.claude\skills" | Out-Null
+Copy-Item -Recurse claude-recap-skill\skills\recap "$HOME\.claude\skills"
 ```
 
-Copy only `skills/recap`, not the whole repository. Pick one option; installing both gives you two copies of the skill.
+</details>
 
-### Optional: make the trigger deterministic
+## Other ways to ask
 
-Add this line to `~/.claude/CLAUDE.md` so every session uses recap when you ask:
+| Ask | Get |
+| --- | --- |
+| Where did we leave off? | Project goals, decisions, current architecture, work in progress, and next steps. |
+| What needs my decision? | The decision first, followed by the context you need. |
+| Walk me through the architecture. | A deeper look at how data flows, what changed, and why. |
+| Write a handoff for Codex. | The brief plus a prompt for the next agent. |
+| Continue, after a long break. | Three lines on what changed, where things stand, and what comes next before work resumes. |
 
-```markdown
-When I say "recap the project" (or "帮我 recap 一下项目"), use the recap skill and answer with its five-part brief.
-```
+<details>
+<summary>See the architecture of the full ShelfMind example</summary>
 
-## Usage
+The larger example also covers scouting, pricing, and a simulated ledger. Recap includes a text diagram in the brief. Install `matplotlib` if you also want a PNG.
 
-| You say | You get |
-|---|---|
-| "recap the project", "catch me up", "where are we?" | The five-part brief |
-| "what needs my decision?" | A direct answer first, then the brief |
-| "walk me through the architecture" | The same five parts in more depth |
-| "write a handoff for Codex" | The brief plus a copy-paste prompt for the next agent |
-| "continue" after a long break | A three-line recap, then the work continues |
+![ShelfMind data flow from nightly collection to morning restocking and pricing](docs/example-architecture.en.png)
 
-Outside a project folder, name the project or supply its materials. The Claude Code integration can also list recent local projects.
+</details>
 
-## Requirements
+## Evidence and privacy
 
-- An agent with access to the skill instructions and the relevant project materials. Automatic transcript discovery is specific to local Claude Code sessions.
-- Python 3.8+ for the optional Claude Code digest script. It uses the standard library only.
-- Optional: `matplotlib` for PNG diagrams (`pip install matplotlib`). Chinese labels use the first font found among Microsoft YaHei, PingFang SC, Noto Sans CJK SC and others.
+Recap reads project notes, looks for decisions in available conversations or supplied chat exports, then checks files and Git changes. It keeps sources separate. An isolated “yes” with no preceding question stays unresolved.
 
-## Privacy
+Claude Code can use the [optional local digest script](skills/recap/scripts/session_digest.py) to read project transcripts under `~/.claude/projects`. The script requires Python 3.8 or later, starts at the most recent break of at least four hours by default, and writes the digest to the system temp directory. In Codex and Cursor, share the relevant project context with your agent.
 
-The optional local digest script reads `~/.claude/projects` and writes its output to your system temp folder. The agent uses the materials you make available to it.
+Recap asks before creating a persistent `docs/RECAP.md` decision log.
 
-## Repository layout
-
-```
-.claude-plugin/
-  marketplace.json     # makes this repository a plugin marketplace
-  plugin.json          # plugin metadata
-skills/recap/
-  SKILL.md             # the skill: workflow and writing rules
-  assets/templates/    # brief, deep, handoff, and the RECAP ledger
-  scripts/
-    session_digest.py  # transcript digest, decision reconstruction, --list-projects
-    draw_diagram.py    # JSON spec → PNG architecture diagram
-  references/          # a worked example (fictional) and a diagram spec
-docs/                  # images for this README, plus the Chinese diagram spec
-```
-
-## Notes and limitations
-
-- The instructions are in English, with Chinese trigger phrases and Chinese writing guidance built in. recap answers in the language you ask in.
-- Decision reconstruction works best on transcripts from recent Claude Code versions, where per-turn wrap-ups and multiple-choice answers are recognised. Older transcripts fall back to the last question in each reply.
-
-## License
-
-[MIT](LICENSE)
+[Skill](skills/recap/SKILL.md) · [Workflow](skills/recap/references/workflow.md) · [Templates](skills/recap/assets/templates/) · [Full example](skills/recap/references/example.md) · [MIT license](LICENSE)

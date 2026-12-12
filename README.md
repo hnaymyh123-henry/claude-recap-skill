@@ -1,66 +1,101 @@
-# Recap · 上次做到哪了？
+[![Recap · 上次做到哪了？](docs/media/recap-zh.gif)](https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/recap-zh.mp4)
 
-隔了三天回来，项目记录只留下一句「评论采集已上线」。你上次要的是让补货 Agent 参考顾客评论。它现在真的用上了吗？
+<p align="center">
+  <b>简体中文</b> · <a href="./README.en.md">English</a> &nbsp;
+  <a href="#在-codex-或-cursor-使用">Codex / Cursor</a> · <a href="#在-claude-code-安装">Claude Code</a> · <a href="./LICENSE">MIT</a>
+</p>
 
-**一份 Recap 简报 · 虚构书店 ShelfMind**
+# Recap · AI 编程项目回顾助手
 
-| 你想知道 | Recap 从项目里找到的答案 |
+**三天前你说「按第二个方案做」。今天打开项目，第二个方案是什么来着？**
+
+Recap 把当时的对话和交接记录与当前代码对照，告诉你上次定了什么、实际做到了哪一步，以及今天可以从哪接着做。
+
+[▶ 中文动画 · 32 秒](https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/recap-zh.mp4)　 [▶ Codex 英文操作动画 · 32 秒](https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/recap-codex.mp4)　 [查看示例简报](docs/shelfmind/BRIEF.md)
+
+## 从一句「按第二个方案做」说起
+
+在虚构书店 ShelfMind 的交接记录里，最新一条是「评论采集已上线」。那么，负责补货的程序用上顾客评论了吗？
+
+| 你想知道 | Recap 找到的答案 |
 | --- | --- |
-| 上次定了什么？ | 补货时同时参考销量和顾客评论。 |
-| 实际做到哪了？ | 评论已经存进仓库，补货任务仍只读销量和账本。 |
-| 今天从哪接？ | 在独立分支把评论接入补货任务，让今晚的演练照常跑。 |
+| 第二个方案是什么？ | [原始对话](docs/shelfmind/HANDOFF.md)里，店主选了同时参考销量和顾客评论。 |
+| 实际做到哪了？ | [夜间任务](docs/shelfmind/jobs.py#L4-L6)已经保存评论。[早上的补货程序](docs/shelfmind/jobs.py#L9-L16)仍然只读销量和库存账本，按销量排序。 |
+| 今天从哪接？ | 新开分支，先写一个评分应当改变补货顺序的测试。今晚的演练照常跑。 |
 
-[在 Claude Code 安装](#claude-code-插件安装) · [在 Cursor / Codex 使用](#在-cursor-或-codex-使用) · [English](./README.en.md)
+<details>
+<summary><b>自己验证一下</b> · 把两本书的评分对调会怎样？</summary>
 
-## 在 Cursor 或 Codex 使用
+在这个仓库的根目录运行下面的命令。示例只用 Python 标准库，在内存中处理虚构数据。
 
-把 [recap 技能目录](skills/recap/) 放进工作区，保留目录结构。打开要回顾的项目，把交接文档或聊天导出作为上下文，然后问：
+```bash
+python docs/shelfmind/check.py
+```
 
-> 请按 skills/recap/SKILL.md 帮我回顾这个项目。把上次的决定和实际改动对一遍：哪些已经做成？今天先接哪一步？
+| Atlas 评分 | Fern 评分 | 补货顺序 |
+| --- | --- | --- |
+| 1 | 5 | Atlas、Fern |
+| 5 | 1 | Atlas、Fern |
 
-只有项目文件也可以开始。找不到原始讨论时，Recap 会把决策原因标为「待确认」。Claude Code 还支持自动读取本机对应项目的历史会话。
+销量和库存保持不变，两本书的评分互换后，补货顺序也没变。结合源码就能看出原因。这个检查是演示中单独运行的步骤，Recap 回顾时默认只读取材料。
 
-| 你可以这样问 | recap 会怎么答 |
-| --- | --- |
-| 「上次做到哪了？」 | 给一份完整简报，标出上次离开时还在做的事 |
-| 「现在有什么需要我拍板？」 | 先回答哪件事需要你决定，再补上判断所需的背景 |
-| 「帮我梳理一下现在的架构」 | 展开架构图，解释数据怎么走、最近改了哪里、为什么改 |
-| 「写个交接给 Codex」 | 除了简报，还附一段可以直接交给 Codex 的提示词 |
-| 隔了很久回来，只说「继续」 | 先用三行交代这期间的变化、当前进度和下一步，再接着做 |
+</details>
 
-## 一份回顾长什么样
+## 在 Codex 或 Cursor 使用
 
-以虚构的网上书店 ShelfMind 为例。上次讨论时，你让店长参考顾客评论来决定补哪些书。几天后，项目记录里写着「评论采集已上线」。这时 recap 会再核对一步：**每天做补货决定的店长，已经能读到这些评论了吗？**
+**试用上面的例子**　用 Codex 或 Cursor 打开本仓库，发送以下提示词。只提供交接记录和程序，让助手独立核对。
 
-| 简报的五部分 | 书店里的例子 |
-| --- | --- |
-| 项目目标 | 选书助手找出值得补货的书，店长每天决定订多少、卖什么价，再用模拟账本检验判断。 |
-| 当初的约定 | 你说过「让它从每天真实卖掉的书里学」。因此要看每天实际卖出了什么，才能判断补货决定是否有效。 |
-| 当前架构 | 夜间任务把订单、评论和搜索词写进仓库。店长早上读取销量和账本，目前还读不到评论。 |
-| 上次离开时的工作 | 评论采集已经上线，接入店长的工作还没完成。上线前的演练已走到第 9 天，共 14 天。 |
-| 下一步 | 建议先在单独的分支把评论接给店长，今晚的演练可以照常跑。另一个选择是先记录一周只看销量时的表现，留作比较。 |
+```text
+请按 skills/recap/SKILL.md 回顾虚构书店 ShelfMind。
+项目证据只用 docs/shelfmind/HANDOFF.md 和 docs/shelfmind/jobs.py。
+第二个方案是什么？实际做到哪了？给我一份简报，推荐一个下一步。
+```
 
-![ShelfMind 的数据流：夜间采集订单和评论，早上由店长决定补货与定价](docs/example-architecture.zh.png)
+**用在自己的项目**　将 [skills/recap](skills/recap/) 整个目录复制到目标项目的 `skills/recap/`，保留子目录。提供相关交接文档或聊天导出，再问一句。
 
-简报正文会附文字架构图，标出最近改动的部分。需要 PNG 时，可另外安装 `matplotlib`（`python -m pip install matplotlib`）。
+```text
+请按 skills/recap/SKILL.md 回顾这个项目。
+把上次的决定与实际改动对一遍。哪些已经做成？今天先接哪一步？
+```
 
-## 它如何还原上次的决定
+只有项目文件也可以开始。缺少原始讨论时，Recap 会把无法核实的决策原因标为「待确认」。
 
-recap 先看项目已有的决策和交接记录，再从当前会话或你提供的聊天导出里找到当时的问题、备选方案和回复，最后核对项目文件和 Git 变更。两段对话来自不同 Agent 时，会分别注明来源。缺少上文的「同意」会保留为待确认，避免把它配到另一个会话的提议上。
+## 在 Claude Code 安装
 
-使用 Claude Code 时，[会话摘要脚本](skills/recap/scripts/session_digest.py) 可以自动读取本机对应项目的记录，默认从最近一次间隔至少四小时的离开点开始回顾。脚本需要 Python 3.8+，结果写入系统临时目录。其他 Agent 可以直接阅读已有材料。首次建立长期回顾记录 `docs/RECAP.md` 前，recap 会先征得你的同意。
-
-## Claude Code 插件安装
-
-在 Claude Code 中依次输入：
+在 Claude Code 中依次输入以下两条命令。
 
 ```text
 /plugin marketplace add hnaymyh123-henry/claude-recap-skill
 /plugin install project-recap@recap-skill
 ```
 
-安装后可以直接说「帮我回顾一下项目」，也可以输入 `/project-recap:recap`。
+安装后直接说「帮我回顾一下项目」，或输入 `/project-recap:recap`。
 
-## 项目文件
+## 还可以这样问
 
-[回顾流程](skills/recap/SKILL.md) · [简报与交接模板](skills/recap/assets/templates/) · [完整示例](skills/recap/references/example.md) · [MIT 许可证](LICENSE)
+| 你说 | Recap 会怎么答 |
+| --- | --- |
+| 上次做到哪了？ | 交代项目目标、当初的约定、当前架构、未完的工作和下一步。 |
+| 现在有什么需要我拍板？ | 先说哪件事需要你决定，再补上判断所需的背景。 |
+| 帮我梳理一下架构。 | 展开数据流，解释最近改了哪里、为什么改。 |
+| 写份交接给 Codex。 | 除了简报，还提供一段可交给下一位助手的提示词。 |
+| 隔了很久，回来只说「继续」。 | 先用三行交代期间变化、当前进度和下一步，再接着做。 |
+
+<details>
+<summary>展开 ShelfMind 完整案例的架构图</summary>
+
+完整案例还包括选书、定价和模拟账本。简报正文默认附文字架构图。需要 PNG 时，可以另外安装 `matplotlib`。
+
+![ShelfMind 架构图。夜间采集订单和评论，早上由店长决定补货与定价。](docs/example-architecture.zh.png)
+
+</details>
+
+## 回顾依据和隐私
+
+Recap 先读项目的决策与交接记录，再从当前可用的会话或你提供的聊天导出中，找出当时的问题、选项和回复，最后核对项目文件和 Git 变更。不同会话分别注明来源。缺少上文的「同意」会保留为待确认。
+
+Claude Code 可以用[可选的本地脚本](skills/recap/scripts/session_digest.py)读取本机对应项目的历史会话。它需要 Python 3.8 或更高版本，默认从最近一次间隔至少四小时的离开点回顾，摘要写入系统临时目录。Codex 和 Cursor 使用你提供或允许访问的材料。
+
+首次建立长期回顾记录 `docs/RECAP.md` 前，Recap 会先征得同意。
+
+[技能说明](skills/recap/SKILL.md) · [完整流程](skills/recap/references/workflow.md) · [简报与交接模板](skills/recap/assets/templates/) · [完整案例](skills/recap/references/example.md) · [MIT 许可证](LICENSE)
