@@ -1,4 +1,4 @@
-[![Recap · Where did we leave off?](docs/media/recap-en.gif)](https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/recap-en.mp4)
+![Recap · Where did we leave off?](docs/media/recap-en.gif)
 
 <p align="center">
   <a href="./README.md">简体中文</a> · <b>English</b> &nbsp;
@@ -11,7 +11,21 @@
 
 Recap matches decisions in your chats and handoff notes to the code in your workspace. You get a short brief on what you agreed to, what shipped, and where to pick up.
 
-[▶ Watch the 32-second trailer](https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/recap-en.mp4)　 [▶ Animated Codex walkthrough · 32s](https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/recap-codex.mp4)　 [Read the sample brief](docs/shelfmind/BRIEF.md)
+<details>
+<summary><b>Preview the Codex walkthrough</b> · From a handoff to a brief in five steps</summary>
+
+![Codex walkthrough showing the decision, code, a separate ratings check, and the next step.](docs/media/preview-codex.gif)
+
+</details>
+
+<details>
+<summary><b>Preview the trailer</b> · What was option 2?</summary>
+
+![Recap checks a bookstore’s planning chat against its restocking code and spots an unused input.](docs/media/preview-en.gif)
+
+</details>
+
+Download MP4　[Trailer · 32s](https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/recap-en.mp4) · [Animated Codex walkthrough · 32s](https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/recap-codex.mp4) · [Read the sample brief](docs/shelfmind/BRIEF.md)
 
 ## What shipped?
 

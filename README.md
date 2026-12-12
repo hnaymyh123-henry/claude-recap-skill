@@ -1,4 +1,4 @@
-[![Recap · 上次做到哪了？](docs/media/recap-zh.gif)](https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/recap-zh.mp4)
+![Recap · 上次做到哪了？](docs/media/recap-zh.gif)
 
 <p align="center">
   <b>简体中文</b> · <a href="./README.en.md">English</a> &nbsp;
@@ -11,7 +11,21 @@
 
 Recap 把当时的对话和交接记录与当前代码对照，告诉你上次定了什么、实际做到了哪一步，以及今天可以从哪接着做。
 
-[▶ 中文动画 · 32 秒](https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/recap-zh.mp4)　 [▶ Codex 英文操作动画 · 32 秒](https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/recap-codex.mp4)　 [查看示例简报](docs/shelfmind/BRIEF.md)
+<details>
+<summary><b>看 Codex 操作示例</b> · 从一句回复到一份简报，五步动图</summary>
+
+![Codex 示例。核对交接记录和程序，单独交换评分验证排序，最后得到下一步建议。](docs/media/preview-codex.gif)
+
+</details>
+
+<details>
+<summary><b>看中文动画预览</b> · 第二个方案是什么来着？</summary>
+
+![Recap 从书店的聊天记录和补货代码中找出还没接入的评论。](docs/media/preview-zh.gif)
+
+</details>
+
+下载完整 MP4　[中文动画 · 32 秒](https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/recap-zh.mp4) · [Codex 英文操作动画 · 32 秒](https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/recap-codex.mp4) · [查看示例简报](docs/shelfmind/BRIEF.md)
 
 ## 从一句「按第二个方案做」说起
 
