@@ -1,15 +1,23 @@
-![Recap · Where did we leave off?](docs/media/recap-en.gif)
-
 <p align="center">
   <a href="./README.md">简体中文</a> · <b>English</b> &nbsp;
   <a href="#use-in-codex-or-cursor">Codex / Cursor</a> · <a href="#install-in-claude-code">Claude Code</a> · <a href="./LICENSE">MIT</a>
 </p>
 
-# Recap · A project briefing skill for coding agents
+# <img src="assets/recap.svg" width="36" alt=""> Recap · Pick up where you left off
 
-**Three days ago you told Codex, “Go with option 2.” What was option 2?**
+**Three weeks later, you reopen the project. Your AI gives you a wall of text. Where do you start?**
 
-Recap matches decisions in your chats and handoff notes to the code in your workspace. You get a short brief on what you agreed to, what shipped, and where to pick up.
+Recap is a skill for coding agents. It checks decisions from chats and handoff notes against your code so you can see what’s done, where you stopped, and what to tackle next.
+
+<p align="center">
+  <a href="https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/pick-up-en.mp4"><img src="docs/media/pick-up-en.webp" width="672" alt="Recap in action. A green bookmark helps a blue notebook find its place in a flood of AI replies."></a>
+  <br>
+  <a href="https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/pick-up-en.mp4">Download the English trailer with sound · 36s · MP4</a>
+</p>
+
+## Try it with a sample project
+
+Three days ago you told Codex, “Go with option 2.” Now the changelog for ShelfMind, a fictional bookstore, says “Review collection is live.” What was option 2, and does the restocking agent actually use those reviews?
 
 <details>
 <summary><b>Preview the Codex walkthrough</b> · From a handoff to a brief in five steps</summary>
@@ -18,18 +26,7 @@ Recap matches decisions in your chats and handoff notes to the code in your work
 
 </details>
 
-<details>
-<summary><b>Preview the trailer</b> · What was option 2?</summary>
-
-![Recap checks a bookstore’s planning chat against its restocking code and spots an unused input.](docs/media/preview-en.gif)
-
-</details>
-
-Download MP4　[Trailer · 32s](https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/recap-en.mp4) · [Animated Codex walkthrough · 32s](https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/recap-codex.mp4) · [Read the sample brief](docs/shelfmind/BRIEF.md)
-
-## What shipped?
-
-The changelog for ShelfMind, a fictional bookstore, says “Review collection is live.” Does the restocking agent actually use those reviews?
+[Read the sample brief](docs/shelfmind/BRIEF.md) · [Download the Codex walkthrough · 32s](https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/recap-codex.mp4)
 
 | Question | What Recap found |
 | --- | --- |

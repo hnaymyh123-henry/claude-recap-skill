@@ -1,35 +1,32 @@
-![Recap · 上次做到哪了？](docs/media/recap-zh.gif)
-
 <p align="center">
   <b>简体中文</b> · <a href="./README.en.md">English</a> &nbsp;
   <a href="#在-codex-或-cursor-使用">Codex / Cursor</a> · <a href="#在-claude-code-安装">Claude Code</a> · <a href="./LICENSE">MIT</a>
 </p>
 
-# Recap · AI 编程项目回顾助手
+# <img src="assets/recap.svg" width="36" alt=""> Recap · 上次做到哪，今天从哪接
 
-**三天前你说「按第二个方案做」。今天打开项目，第二个方案是什么来着？**
+**三周后重开项目，AI 回了一大段。你只想知道，今天从哪儿接着做？**
 
-Recap 把当时的对话和交接记录与当前代码对照，告诉你上次定了什么、实际做到了哪一步，以及今天可以从哪接着做。
+Recap 是给编程助手用的项目回顾技能。它对照聊天记录、交接文档和实际代码，告诉你当初怎么定的、哪些已经做完、下一步做什么。
+
+<p align="center">
+  <a href="https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/pick-up-zh.mp4"><img src="docs/media/pick-up-zh.webp" width="672" alt="Recap 中文动画。绿书签帮蓝色线圈本从满屏回答里找出上次停下的位置。"></a>
+  <br>
+  <a href="https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/pick-up-zh.mp4">下载中文有声版 · 36 秒 · MP4</a>
+</p>
+
+## 试试「第二个方案」的例子
+
+三天前，你对 AI 说「按第二个方案做」。现在打开虚构书店 ShelfMind 的项目，交接记录只说「评论采集已上线」。第二个方案是什么，补货程序真的用上评论了吗？
 
 <details>
-<summary><b>看 Codex 操作示例</b> · 从一句回复到一份简报，五步动图</summary>
+<summary><b>看 Codex 英文操作示例</b> · 从一句回复到一份简报，五步动图</summary>
 
 ![Codex 示例。核对交接记录和程序，单独交换评分验证排序，最后得到下一步建议。](docs/media/preview-codex.gif)
 
 </details>
 
-<details>
-<summary><b>看中文动画预览</b> · 第二个方案是什么来着？</summary>
-
-![Recap 从书店的聊天记录和补货代码中找出还没接入的评论。](docs/media/preview-zh.gif)
-
-</details>
-
-下载完整 MP4　[中文动画 · 32 秒](https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/recap-zh.mp4) · [Codex 英文操作动画 · 32 秒](https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/recap-codex.mp4) · [查看示例简报](docs/shelfmind/BRIEF.md)
-
-## 从一句「按第二个方案做」说起
-
-在虚构书店 ShelfMind 的交接记录里，最新一条是「评论采集已上线」。那么，负责补货的程序用上顾客评论了吗？
+[查看示例简报](docs/shelfmind/BRIEF.md) · [下载 Codex 英文操作演示 · 32 秒](https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/recap-codex.mp4)
 
 | 你想知道 | Recap 找到的答案 |
 | --- | --- |
