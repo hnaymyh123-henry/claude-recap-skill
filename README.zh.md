@@ -1,6 +1,6 @@
 <p align="center">
   <b>简体中文</b> · <a href="./README.md">English</a> &nbsp;
-  <a href="#deepseek-harness">DeepSeek Harness</a> · <a href="#在-codex-或-cursor-使用">Codex / Cursor</a> · <a href="#在-claude-code-安装">Claude Code</a> · <a href="./LICENSE">MIT</a>
+  <a href="#deepseek-harness">DeepSeek Harness</a> · <a href="#用-skills-cli-安装到-picodex-或-cursor">Pi / Codex / Cursor</a> · <a href="#在-claude-code-安装">Claude Code</a> · <a href="./LICENSE">MIT</a>
 </p>
 
 # <img src="assets/recap.svg" width="36" alt=""> Recap · 上次做到哪，今天从哪接
@@ -24,6 +24,16 @@ dsh plugin --profile web add github:hnaymyh123-henry/claude-recap-skill#v1.2.0
 ```
 
 直接问「用 recap 帮我核对，上次说的第二个方案是什么？代码做到了哪一步？」插件自带的 `recap_evidence` 只提取当前会话最近的文字，可涵盖上下文压缩前的回合。新会话可以提供交接记录或用项目文件核查。摘录会进入当前模型上下文，请留意敏感信息。[安装、验证与卸载说明](docs/deepseek-harness.md)
+
+## 用 Skills CLI 安装到 Pi、Codex 或 Cursor
+
+在目标项目中运行下方命令，选择所用的助手。命令会安装通用技能。在 DeepSeek Harness 中如需读取会话片段，请改用上面的原生插件。
+
+```bash
+npx skills add hnaymyh123-henry/claude-recap-skill --skill recap
+```
+
+使用 Pi 时可以在命令末尾加 `-a pi`。安装后问「用 recap 对照代码和交接文档，告诉我上次约定了什么、还有什么没做」。[支持的助手](https://github.com/vercel-labs/skills/blob/main/docs/agents.md) · [CLI 数据收集说明](https://skills.sh/docs/faq)
 
 ## 试试「第二个方案」的例子
 

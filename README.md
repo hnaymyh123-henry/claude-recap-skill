@@ -1,6 +1,6 @@
 <p align="center">
   <b>English</b> · <a href="./README.zh.md">简体中文</a> &nbsp;
-  <a href="#deepseek-harness">DeepSeek Harness</a> · <a href="#install-in-claude-code">Claude Code</a> · <a href="#use-in-codex-or-cursor">Codex / Cursor</a> · <a href="./LICENSE">MIT</a>
+  <a href="#deepseek-harness">DeepSeek Harness</a> · <a href="#install-in-claude-code">Claude Code</a> · <a href="#install-the-skill-in-pi-codex-or-cursor">Pi / Codex / Cursor</a> · <a href="./LICENSE">MIT</a>
 </p>
 
 # <img src="assets/recap.svg" width="36" alt=""> Recap · Where did we leave off?
@@ -24,6 +24,16 @@ dsh plugin --profile web add github:hnaymyh123-henry/claude-recap-skill#v1.2.0
 ```
 
 Ask **“Use recap. What was option 2, what made it into the code, and where should I start?”** The included `recap_evidence` tool reads recent text from the current session, including earlier turns that may have been compacted. In a fresh session, provide a handoff or use the files already in your project. [Setup, privacy, verification and removal](docs/deepseek-harness.md).
+
+## Install the skill in Pi, Codex or Cursor
+
+Run this in your project and choose your agent. For Pi, append `-a pi`.
+
+```sh
+npx skills add hnaymyh123-henry/claude-recap-skill --skill recap
+```
+
+Ask **“Use recap to compare our handoff with the code. Where should I pick up?”** This installs the portable skill. The session tool is part of the native DeepSeek Harness bundle above. [Supported agents](https://github.com/vercel-labs/skills/blob/main/docs/agents.md) · [Skills CLI telemetry](https://skills.sh/docs/faq)
 
 ## Try it with a sample project
 
