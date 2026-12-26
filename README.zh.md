@@ -5,9 +5,15 @@
 
 # <img src="assets/recap.svg" width="36" alt=""> Recap · 上次做到哪，今天从哪接
 
-**三周后重开项目，AI 回了一大段。你只想知道，今天从哪儿接着做？**
+**周末只剩一小时写自己的 SaaS。上周五交接里写着「已加重试」，CSV 导出能上线了吗？**
 
-Recap 是给编程助手用的项目回顾技能。它对照聊天记录、交接文档和实际代码，告诉你当初怎么定的、哪些已经做完、下一步做什么。
+Recap 帮你从「按第二个方案做」找回原来的约定，再对照代码，给出一个能马上动手的下一步。
+
+> **当时约定** · 导出超时后重试，应该拿回同一个任务编号。  
+> **代码现状** · 客户端沿用了请求编号，服务端却又创建了一份任务。  
+> **今天先做** · 写一个测试，模拟服务端已经接单、响应却丢了的情况。
+
+[看示例简报](docs/retry-brief.md) · [读示例代码](docs/retry_demo.py)
 
 <p align="center">
   <a href="https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/pick-up-zh.mp4"><img src="docs/media/pick-up-zh.webp" width="672" alt="Recap 中文动画。绿书签帮蓝色线圈本从满屏回答里找出上次停下的位置。"></a>
@@ -27,7 +33,18 @@ npx skills add hnaymyh123-henry/claude-recap-skill --skill recap
 
 ## 试试「第二个方案」的例子
 
-三天前，你对 AI 说「按第二个方案做」。现在打开虚构书店 ShelfMind 的项目，交接记录只说「评论采集已上线」。第二个方案是什么，补货程序真的用上评论了吗？
+用编程助手打开仓库，把[周五的交接记录](docs/retry-handoff.md)和[导出代码](docs/retry_demo.py)交给它。无需提供私人对话。
+
+```text
+请按 skills/recap/SKILL.md 做一次回顾。
+项目证据只用 docs/retry-handoff.md 和 docs/retry_demo.py。
+第二个方案是什么？CSV 导出能上线了吗？改界面前，我最该补哪个测试？
+```
+
+在仓库根目录运行 `python docs/retry_demo.py` 即可自行验证。程序只用 Python 标准库，在内存中模拟排队。第一次点击返回任务 2，队列里有两份同一请求的任务。再次主动点击，又会创建任务 3。
+
+<details>
+<summary>另一个示例 · 书店补货与 Codex 演示</summary>
 
 <details>
 <summary><b>看 Codex 英文操作示例</b> · 从一句回复到一份简报，五步动图</summary>
@@ -62,15 +79,9 @@ python docs/shelfmind/check.py
 
 </details>
 
+</details>
+
 ## 在 Codex 或 Cursor 使用
-
-**试用上面的例子**　用 Codex 或 Cursor 打开本仓库，发送以下提示词。只提供交接记录和程序，让助手独立核对。
-
-```text
-请按 skills/recap/SKILL.md 回顾虚构书店 ShelfMind。
-项目证据只用 docs/shelfmind/HANDOFF.md 和 docs/shelfmind/jobs.py。
-第二个方案是什么？实际做到哪了？给我一份简报，推荐一个下一步。
-```
 
 **用在自己的项目**　将 [skills/recap](skills/recap/) 整个目录复制到目标项目的 `skills/recap/`，保留子目录。提供相关交接文档或聊天导出，再问一句。
 

@@ -5,15 +5,15 @@
 
 # <img src="assets/recap.svg" width="36" alt=""> Recap · Where did we leave off?
 
-**“Go with option 2.” Three weeks later, which option was that? Did it ship?**
+**You have an hour to work on your side project. Last Friday’s note says “added retries.” Can you ship CSV export?**
 
-Recap pairs short replies with the proposal that came before them, then checks the decision against your code. Get a brief with evidence, unfinished work and one place to start.
+Recap helps you pick up a project after a break. It finds the decision behind a short reply like “go with option 2,” checks the code and gives you one next step.
 
-> **Decided** · Use sales and reviews to rank books for restocking.  
-> **Found** · The nightly job saves reviews. The ranking still uses sales alone.  
-> **Next** · Add a test where swapping ratings should change the order.
+> **Agreed** · Retrying a timed-out export should return the same job ID.  
+> **Found** · The client retries with the same request ID. The server still queues a second job.  
+> **Next** · Test a lost response after the server accepts the first job.
 
-[Try the example](#try-it-with-a-sample-project) · [Read the actual brief](docs/shelfmind/BRIEF.md) · [Watch the 32-second Codex walkthrough](https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/recap-codex.mp4)
+[Try it in a fresh session](#try-it-with-a-sample-project) · [Read the example brief](docs/retry-brief.md) · [See the code](docs/retry_demo.py)
 
 ## Install the skill in Pi, Codex or Cursor
 
@@ -27,13 +27,25 @@ Ask **“Use recap to compare our handoff with the code. Where should I pick up?
 
 ## Try it with a sample project
 
-Open this repository in your agent. Use this prompt to check ShelfMind, a fictional bookstore. No account with Recap or private chat history is needed.
+Open this repository in your coding agent. Give it just the [Friday handoff](docs/retry-handoff.md) and [the export code](docs/retry_demo.py). No private chat history is needed.
 
 ```text
-Use skills/recap/SKILL.md to recap ShelfMind.
-Use only docs/shelfmind/HANDOFF.md and docs/shelfmind/jobs.py as evidence.
-What was option 2? What shipped? Give me a short brief and one next step.
+Use skills/recap/SKILL.md. Only use docs/retry-handoff.md and docs/retry_demo.py
+as project evidence. What did option 2 mean? Can I ship CSV export?
+Give me one test to write before I touch the UI.
 ```
+
+To check the answer yourself, run `python docs/retry_demo.py` from the repository root. The sample uses Python’s standard library and an in-memory queue.
+
+```text
+Client received job 2
+Jobs after one click: [('click-A', 1), ('click-A', 2)]
+```
+
+One click produced **two jobs**. Try a second click and you’ll see a third job. The [worked brief](docs/retry-brief.md) explains why a second intentional click matters when testing a fix.
+
+<details>
+<summary>Another example · Watch a Codex walkthrough</summary>
 
 ![Codex walkthrough showing the decision, code, a separate ratings check, and the next step.](docs/media/preview-codex.gif)
 
@@ -60,6 +72,8 @@ python docs/shelfmind/check.py
 | 5 | 1 | Atlas, Fern |
 
 With sales and inventory held constant, flipping both ratings leaves the order unchanged. The walkthrough shows this as a separate check. Recap reads the project without running experiments by default.
+
+</details>
 
 </details>
 

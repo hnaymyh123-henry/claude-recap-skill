@@ -2,7 +2,7 @@
 
 ## 1.2.0 — 2026-12-26
 
-- Add a reproducible bookstore example that checks a decision against running code.
+- Add reproducible CSV export and bookstore examples that check a decision against running code.
 - Document installation for Pi, Codex and Cursor and verify the Pi installation in a clean project.
 - Add bilingual prompts for matching decisions with the changes that followed them.
 
