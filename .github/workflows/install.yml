@@ -1,0 +1,37 @@
+name: Public install paths
+on:
+  push:
+    paths: ['.github/workflows/install.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public-install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      DISABLE_TELEMETRY: '1'
+      DO_NOT_TRACK: '1'
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Install the public skill into an empty project for Pi
+        run: |
+          set -eu
+          mkdir demo
+          cd demo
+          git init -q
+          npx --yes skills@1.12.2 add hnaymyh123-henry/claude-recap-skill --skill recap -a pi --copy -y
+          test -f .agents/skills/recap/SKILL.md
+          test -f .agents/skills/recap/references/workflow.md
+          test -f .agents/skills/recap/assets/templates/handoff.md
+      - name: Install the public release tag into a fresh Harness Web profile
+        run: |
+          set -eu
+          export DSH_HOME="$RUNNER_TEMP/recap-tag-home"
+          npm install --global pnpm@10 @deepseek-ai/dsh@0.3.0-rc.5
+          dsh plugin --profile web add github:hnaymyh123-henry/claude-recap-skill#v1.2.0
+          dsh web --dump-config > "$RUNNER_TEMP/recap-tag-config"
+          grep -F 'dsh-plugin-recap' "$RUNNER_TEMP/recap-tag-config"
+          dsh plugin --profile web remove dsh-plugin-recap
