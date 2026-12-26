@@ -1,0 +1,54 @@
+name: DeepSeek Harness
+on:
+  push:
+    paths:
+      - 'dsh/**'
+      - 'skills/recap/**'
+      - 'tests/**'
+      - 'package.json'
+      - 'cordis.patch.yml'
+      - '.github/workflows/dsh.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        dsh: ['0.3.0-rc.5', '0.4.0-alpha.1']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm test
+      - name: Install the Harness CLI and package manager
+        run: npm install --global pnpm@10 @deepseek-ai/dsh@${{ matrix.dsh }}
+      - name: Install, start and remove Recap in an isolated Web profile
+        run: |
+          set -euo pipefail
+          export DSH_HOME="$RUNNER_TEMP/recap-home"
+          archive="$(npm pack --silent)"
+          dsh plugin --profile web add "./$archive"
+          dsh web --dump-config > "$RUNNER_TEMP/recap-config"
+          grep -F 'dsh-plugin-recap' "$RUNNER_TEMP/recap-config"
+          dsh web --no-open --port 3080 > "$RUNNER_TEMP/web.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in {1..60}; do
+            if curl -fsS -o /dev/null http://127.0.0.1:3080/ 2>/dev/null; then break; fi
+            if ! kill -0 "$server" 2>/dev/null; then cat "$RUNNER_TEMP/web.log"; exit 1; fi
+            sleep 1
+          done
+          curl -fsS -o /dev/null http://127.0.0.1:3080/ || { cat "$RUNNER_TEMP/web.log"; exit 1; }
+          kill "$server"
+          wait "$server" || true
+          trap - EXIT
+          dsh plugin --profile web remove dsh-plugin-recap
+          dsh web --dump-config > "$RUNNER_TEMP/clean-config"
+          if grep -F 'dsh-plugin-recap' "$RUNNER_TEMP/clean-config"; then exit 1; fi
