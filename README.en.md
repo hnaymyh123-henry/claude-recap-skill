@@ -1,32 +1,43 @@
 <p align="center">
-  <a href="./README.md">简体中文</a> · <b>English</b> &nbsp;
-  <a href="#use-in-codex-or-cursor">Codex / Cursor</a> · <a href="#install-in-claude-code">Claude Code</a> · <a href="./LICENSE">MIT</a>
+  <b>English</b> · <a href="./README.zh.md">简体中文</a> &nbsp;
+  <a href="#deepseek-harness">DeepSeek Harness</a> · <a href="#install-in-claude-code">Claude Code</a> · <a href="#use-in-codex-or-cursor">Codex / Cursor</a> · <a href="./LICENSE">MIT</a>
 </p>
 
-# <img src="assets/recap.svg" width="36" alt=""> Recap · Pick up where you left off
+# <img src="assets/recap.svg" width="36" alt=""> Recap · Where did we leave off?
 
-**Three weeks later, you reopen the project. Your AI gives you a wall of text. Where do you start?**
+**“Go with option 2.” Three weeks later, which option was that? Did it ship?**
 
-Recap is a skill for coding agents. It checks decisions from chats and handoff notes against your code so you can see what’s done, where you stopped, and what to tackle next.
+Recap pairs short replies with the proposal that came before them, then checks the decision against your code. Get a brief with evidence, unfinished work and one place to start.
 
-<p align="center">
-  <a href="https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/pick-up-en.mp4"><img src="docs/media/pick-up-en.webp" width="672" alt="Recap in action. A green bookmark helps a blue notebook find its place in a flood of AI replies."></a>
-  <br>
-  <a href="https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/pick-up-en.mp4">Download the English trailer with sound · 36s · MP4</a>
-</p>
+> **Decided** · Use sales and reviews to rank books for restocking.  
+> **Found** · The nightly job saves reviews. The ranking still uses sales alone.  
+> **Next** · Add a test where swapping ratings should change the order.
+
+[Try the example](#try-it-with-a-sample-project) · [Read the actual brief](docs/shelfmind/BRIEF.md) · [Watch the 32-second Codex walkthrough](https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/recap-codex.mp4)
+
+## DeepSeek Harness
+
+With `dsh` and `pnpm` on your PATH, install the native plugin in your Web profile, then restart that profile.
+
+```bash
+dsh plugin --profile web add github:hnaymyh123-henry/claude-recap-skill#v1.2.0
+```
+
+Ask **“Use recap. What was option 2, what made it into the code, and where should I start?”** The included `recap_evidence` tool reads recent text from the current session, including earlier turns that may have been compacted. In a fresh session, provide a handoff or use the files already in your project. [Setup, privacy, verification and removal](docs/deepseek-harness.md).
 
 ## Try it with a sample project
 
-Three days ago you told Codex, “Go with option 2.” Now the changelog for ShelfMind, a fictional bookstore, says “Review collection is live.” What was option 2, and does the restocking agent actually use those reviews?
+Open this repository in your agent. Use this prompt to check ShelfMind, a fictional bookstore. No account with Recap or private chat history is needed.
 
-<details>
-<summary><b>Preview the Codex walkthrough</b> · From a handoff to a brief in five steps</summary>
+```text
+Use skills/recap/SKILL.md to recap ShelfMind.
+Use only docs/shelfmind/HANDOFF.md and docs/shelfmind/jobs.py as evidence.
+What was option 2? What shipped? Give me a short brief and one next step.
+```
 
 ![Codex walkthrough showing the decision, code, a separate ratings check, and the next step.](docs/media/preview-codex.gif)
 
-</details>
-
-[Read the sample brief](docs/shelfmind/BRIEF.md) · [Download the Codex walkthrough · 32s](https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/recap-codex.mp4)
+[Watch the illustrated introduction with sound · 36s](https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/pick-up-en.mp4)
 
 | Question | What Recap found |
 | --- | --- |
@@ -54,15 +65,7 @@ With sales and inventory held constant, flipping both ratings leaves the order u
 
 ## Use in Codex or Cursor
 
-**Try the example.** Open this repository in Codex or Cursor and paste the prompt below. It limits the evidence to the handoff and code so you can compare the result with the [sample brief](docs/shelfmind/BRIEF.md).
-
-```text
-Use skills/recap/SKILL.md to recap the fictional ShelfMind project.
-Use only docs/shelfmind/HANDOFF.md and docs/shelfmind/jobs.py as project evidence.
-What was option 2? What shipped? Give me a short brief and one next step.
-```
-
-**Try your own project.** Copy the entire [skills/recap directory](skills/recap/) into your workspace at `skills/recap/`. Include relevant handoff notes or a chat export, then ask your agent.
+Copy the entire [skills/recap directory](skills/recap/) into your workspace at `skills/recap/`. Include relevant handoff notes or a chat export, then ask your agent.
 
 ```text
 Follow skills/recap/SKILL.md. Check our last decisions against the code.

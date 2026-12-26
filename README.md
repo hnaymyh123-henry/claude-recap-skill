@@ -1,112 +1,138 @@
 <p align="center">
-  <b>简体中文</b> · <a href="./README.en.md">English</a> &nbsp;
-  <a href="#在-codex-或-cursor-使用">Codex / Cursor</a> · <a href="#在-claude-code-安装">Claude Code</a> · <a href="./LICENSE">MIT</a>
+  <b>English</b> · <a href="./README.zh.md">简体中文</a> &nbsp;
+  <a href="#deepseek-harness">DeepSeek Harness</a> · <a href="#install-in-claude-code">Claude Code</a> · <a href="#use-in-codex-or-cursor">Codex / Cursor</a> · <a href="./LICENSE">MIT</a>
 </p>
 
-# <img src="assets/recap.svg" width="36" alt=""> Recap · 上次做到哪，今天从哪接
+# <img src="assets/recap.svg" width="36" alt=""> Recap · Where did we leave off?
 
-**三周后重开项目，AI 回了一大段。你只想知道，今天从哪儿接着做？**
+**“Go with option 2.” Three weeks later, which option was that? Did it ship?**
 
-Recap 是给编程助手用的项目回顾技能。它对照聊天记录、交接文档和实际代码，告诉你当初怎么定的、哪些已经做完、下一步做什么。
+Recap pairs short replies with the proposal that came before them, then checks the decision against your code. Get a brief with evidence, unfinished work and one place to start.
 
-<p align="center">
-  <a href="https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/pick-up-zh.mp4"><img src="docs/media/pick-up-zh.webp" width="672" alt="Recap 中文动画。绿书签帮蓝色线圈本从满屏回答里找出上次停下的位置。"></a>
-  <br>
-  <a href="https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/pick-up-zh.mp4">下载中文有声版 · 36 秒 · MP4</a>
-</p>
+> **Decided** · Use sales and reviews to rank books for restocking.  
+> **Found** · The nightly job saves reviews. The ranking still uses sales alone.  
+> **Next** · Add a test where swapping ratings should change the order.
 
-## 试试「第二个方案」的例子
+[Try the example](#try-it-with-a-sample-project) · [Read the actual brief](docs/shelfmind/BRIEF.md) · [Watch the 32-second Codex walkthrough](https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/recap-codex.mp4)
 
-三天前，你对 AI 说「按第二个方案做」。现在打开虚构书店 ShelfMind 的项目，交接记录只说「评论采集已上线」。第二个方案是什么，补货程序真的用上评论了吗？
+## DeepSeek Harness
 
-<details>
-<summary><b>看 Codex 英文操作示例</b> · 从一句回复到一份简报，五步动图</summary>
+With `dsh` and `pnpm` on your PATH, install the native plugin in your Web profile, then restart that profile.
 
-![Codex 示例。核对交接记录和程序，单独交换评分验证排序，最后得到下一步建议。](docs/media/preview-codex.gif)
+```bash
+dsh plugin --profile web add github:hnaymyh123-henry/claude-recap-skill#v1.2.0
+```
 
-</details>
+Ask **“Use recap. What was option 2, what made it into the code, and where should I start?”** The included `recap_evidence` tool reads recent text from the current session, including earlier turns that may have been compacted. In a fresh session, provide a handoff or use the files already in your project. [Setup, privacy, verification and removal](docs/deepseek-harness.md).
 
-[查看示例简报](docs/shelfmind/BRIEF.md) · [下载 Codex 英文操作演示 · 32 秒](https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/recap-codex.mp4)
+## Try it with a sample project
 
-| 你想知道 | Recap 找到的答案 |
+Open this repository in your agent. Use this prompt to check ShelfMind, a fictional bookstore. No account with Recap or private chat history is needed.
+
+```text
+Use skills/recap/SKILL.md to recap ShelfMind.
+Use only docs/shelfmind/HANDOFF.md and docs/shelfmind/jobs.py as evidence.
+What was option 2? What shipped? Give me a short brief and one next step.
+```
+
+![Codex walkthrough showing the decision, code, a separate ratings check, and the next step.](docs/media/preview-codex.gif)
+
+[Watch the illustrated introduction with sound · 36s](https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/pick-up-en.mp4)
+
+| Question | What Recap found |
 | --- | --- |
-| 第二个方案是什么？ | [原始对话](docs/shelfmind/HANDOFF.md)里，店主选了同时参考销量和顾客评论。 |
-| 实际做到哪了？ | [夜间任务](docs/shelfmind/jobs.py#L4-L6)已经保存评论。[早上的补货程序](docs/shelfmind/jobs.py#L9-L16)仍然只读销量和库存账本，按销量排序。 |
-| 今天从哪接？ | 新开分支，先写一个评分应当改变补货顺序的测试。今晚的演练照常跑。 |
+| What was option 2? | In the [planning chat](docs/shelfmind/HANDOFF.md), the owner chose to use both sales and reviews. |
+| What does the code do? | The [nightly job](docs/shelfmind/jobs.py#L4-L6) saves reviews. The [morning job](docs/shelfmind/jobs.py#L9-L16) reads sales and stock levels, then ranks books by sales alone. |
+| Where should I start? | On a separate branch, add a test where ratings should change the ranking. Tonight’s rehearsal can still run. |
 
 <details>
-<summary><b>自己验证一下</b> · 把两本书的评分对调会怎样？</summary>
+<summary><strong>Check it yourself</strong> · What happens if you swap the ratings?</summary>
 
-在这个仓库的根目录运行下面的命令。示例只用 Python 标准库，在内存中处理虚构数据。
+Run the example from the repository root. It uses only the Python standard library and fictional data in memory.
 
 ```bash
 python docs/shelfmind/check.py
 ```
 
-| Atlas 评分 | Fern 评分 | 补货顺序 |
+| Atlas rating | Fern rating | Restock order |
 | --- | --- | --- |
-| 1 | 5 | Atlas、Fern |
-| 5 | 1 | Atlas、Fern |
+| 1 | 5 | Atlas, Fern |
+| 5 | 1 | Atlas, Fern |
 
-销量和库存保持不变，两本书的评分互换后，补货顺序也没变。结合源码就能看出原因。这个检查是演示中单独运行的步骤，Recap 回顾时默认只读取材料。
+With sales and inventory held constant, flipping both ratings leaves the order unchanged. The walkthrough shows this as a separate check. Recap reads the project without running experiments by default.
 
 </details>
 
-## 在 Codex 或 Cursor 使用
+## Use in Codex or Cursor
 
-**试用上面的例子**　用 Codex 或 Cursor 打开本仓库，发送以下提示词。只提供交接记录和程序，让助手独立核对。
-
-```text
-请按 skills/recap/SKILL.md 回顾虚构书店 ShelfMind。
-项目证据只用 docs/shelfmind/HANDOFF.md 和 docs/shelfmind/jobs.py。
-第二个方案是什么？实际做到哪了？给我一份简报，推荐一个下一步。
-```
-
-**用在自己的项目**　将 [skills/recap](skills/recap/) 整个目录复制到目标项目的 `skills/recap/`，保留子目录。提供相关交接文档或聊天导出，再问一句。
+Copy the entire [skills/recap directory](skills/recap/) into your workspace at `skills/recap/`. Include relevant handoff notes or a chat export, then ask your agent.
 
 ```text
-请按 skills/recap/SKILL.md 回顾这个项目。
-把上次的决定与实际改动对一遍。哪些已经做成？今天先接哪一步？
+Follow skills/recap/SKILL.md. Check our last decisions against the code.
+What shipped, and where should I pick up today?
 ```
 
-只有项目文件也可以开始。缺少原始讨论时，Recap 会把无法核实的决策原因标为「待确认」。
+With files alone, Recap reports what it can verify and flags missing reasons for decisions.
 
-## 在 Claude Code 安装
+## Install in Claude Code
 
-在 Claude Code 中依次输入以下两条命令。
+Run these two commands in Claude Code.
 
 ```text
 /plugin marketplace add hnaymyh123-henry/claude-recap-skill
 /plugin install project-recap@recap-skill
 ```
 
-安装后直接说「帮我回顾一下项目」，或输入 `/project-recap:recap`。
-
-## 还可以这样问
-
-| 你说 | Recap 会怎么答 |
-| --- | --- |
-| 上次做到哪了？ | 交代项目目标、当初的约定、当前架构、未完的工作和下一步。 |
-| 现在有什么需要我拍板？ | 先说哪件事需要你决定，再补上判断所需的背景。 |
-| 帮我梳理一下架构。 | 展开数据流，解释最近改了哪里、为什么改。 |
-| 写份交接给 Codex。 | 除了简报，还提供一段可交给下一位助手的提示词。 |
-| 隔了很久，回来只说「继续」。 | 先用三行交代期间变化、当前进度和下一步，再接着做。 |
+Then say “Recap the project” or type `/project-recap:recap`.
 
 <details>
-<summary>展开 ShelfMind 完整案例的架构图</summary>
+<summary>Manual installation as a personal Claude Code skill</summary>
 
-完整案例还包括选书、定价和模拟账本。简报正文默认附文字架构图。需要 PNG 时，可以另外安装 `matplotlib`。
+Choose either the plugin or the personal skill to avoid duplicate entries.
 
-![ShelfMind 架构图。夜间采集订单和评论，早上由店长决定补货与定价。](docs/example-architecture.zh.png)
+**macOS or Linux**
+
+```bash
+git clone https://github.com/hnaymyh123-henry/claude-recap-skill.git
+mkdir -p ~/.claude/skills
+cp -r claude-recap-skill/skills/recap ~/.claude/skills/
+```
+
+**Windows PowerShell**
+
+```powershell
+git clone https://github.com/hnaymyh123-henry/claude-recap-skill.git
+New-Item -ItemType Directory -Force "$HOME\.claude\skills" | Out-Null
+Copy-Item -Recurse claude-recap-skill\skills\recap "$HOME\.claude\skills"
+```
 
 </details>
 
-## 回顾依据和隐私
+## Other ways to ask
 
-Recap 先读项目的决策与交接记录，再从当前可用的会话或你提供的聊天导出中，找出当时的问题、选项和回复，最后核对项目文件和 Git 变更。不同会话分别注明来源。缺少上文的「同意」会保留为待确认。
+| Ask | Get |
+| --- | --- |
+| Where did we leave off? | Project goals, decisions, current architecture, work in progress, and next steps. |
+| What needs my decision? | The decision first, followed by the context you need. |
+| Walk me through the architecture. | A deeper look at how data flows, what changed, and why. |
+| Write a handoff for Codex. | The brief plus a prompt for the next agent. |
+| Continue, after a long break. | Three lines on what changed, where things stand, and what comes next before work resumes. |
 
-Claude Code 可以用[可选的本地脚本](skills/recap/scripts/session_digest.py)读取本机对应项目的历史会话。它需要 Python 3.8 或更高版本，默认从最近一次间隔至少四小时的离开点回顾，摘要写入系统临时目录。Codex 和 Cursor 使用你提供或允许访问的材料。
+<details>
+<summary>See the architecture of the full ShelfMind example</summary>
 
-首次建立长期回顾记录 `docs/RECAP.md` 前，Recap 会先征得同意。
+The larger example also covers scouting, pricing, and a simulated ledger. Recap includes a text diagram in the brief. Install `matplotlib` if you also want a PNG.
 
-[技能说明](skills/recap/SKILL.md) · [完整流程](skills/recap/references/workflow.md) · [简报与交接模板](skills/recap/assets/templates/) · [完整案例](skills/recap/references/example.md) · [MIT 许可证](LICENSE)
+![ShelfMind data flow from nightly collection to morning restocking and pricing](docs/example-architecture.en.png)
+
+</details>
+
+## Evidence and privacy
+
+Recap reads project notes, looks for decisions in available conversations or supplied chat exports, then checks files and Git changes. It keeps sources separate. An isolated “yes” with no preceding question stays unresolved.
+
+Claude Code can use the [optional local digest script](skills/recap/scripts/session_digest.py) to read project transcripts under `~/.claude/projects`. The script requires Python 3.8 or later, starts at the most recent break of at least four hours by default, and writes the digest to the system temp directory. In Codex and Cursor, share the relevant project context with your agent.
+
+Recap asks before creating a persistent `docs/RECAP.md` decision log.
+
+[Skill](skills/recap/SKILL.md) · [Workflow](skills/recap/references/workflow.md) · [Templates](skills/recap/assets/templates/) · [Full example](skills/recap/references/example.md) · [MIT license](LICENSE)
