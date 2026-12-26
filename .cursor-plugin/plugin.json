@@ -1,7 +1,7 @@
 {
   "name": "project-recap",
   "displayName": "Recap — Where did we leave off?",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "Back in a repo after a week away? Recap connects decisions from the notes or chats you share with changes in your workspace, so you can see what shipped, what’s still open, and where to pick up.",
   "author": {
     "name": "Henry Ma",
