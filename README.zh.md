@@ -1,6 +1,6 @@
 <p align="center">
   <b>简体中文</b> · <a href="./README.md">English</a> &nbsp;
-  <a href="#deepseek-harness">DeepSeek Harness</a> · <a href="#用-skills-cli-安装到-picodex-或-cursor">Pi / Codex / Cursor</a> · <a href="#在-claude-code-安装">Claude Code</a> · <a href="./LICENSE">MIT</a>
+  <a href="#用-skills-cli-安装到-picodex-或-cursor">Pi / Codex / Cursor</a> · <a href="#在-claude-code-安装">Claude Code</a> · <a href="./LICENSE">MIT</a>
 </p>
 
 # <img src="assets/recap.svg" width="36" alt=""> Recap · 上次做到哪，今天从哪接
@@ -15,19 +15,9 @@ Recap 是给编程助手用的项目回顾技能。它对照聊天记录、交�
   <a href="https://raw.githubusercontent.com/hnaymyh123-henry/claude-recap-skill/main/docs/media/pick-up-zh.mp4">下载中文有声版 · 36 秒 · MP4</a>
 </p>
 
-## DeepSeek Harness
-
-确保终端可以运行 `dsh` 和 `pnpm`，在 Web 配置中安装插件，然后重启这个配置。
-
-```bash
-dsh plugin --profile web add github:hnaymyh123-henry/claude-recap-skill#v1.2.0
-```
-
-直接问「用 recap 帮我核对，上次说的第二个方案是什么？代码做到了哪一步？」插件自带的 `recap_evidence` 只提取当前会话最近的文字，可涵盖上下文压缩前的回合。新会话可以提供交接记录或用项目文件核查。摘录会进入当前模型上下文，请留意敏感信息。[安装、验证与卸载说明](docs/deepseek-harness.md)
-
 ## 用 Skills CLI 安装到 Pi、Codex 或 Cursor
 
-在目标项目中运行下方命令，选择所用的助手。命令会安装通用技能。在 DeepSeek Harness 中如需读取会话片段，请改用上面的原生插件。
+在目标项目中运行下方命令，选择所用的助手。命令会安装通用技能。
 
 ```bash
 npx skills add hnaymyh123-henry/claude-recap-skill --skill recap

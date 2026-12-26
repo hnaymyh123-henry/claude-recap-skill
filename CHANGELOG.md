@@ -2,10 +2,9 @@
 
 ## 1.2.0 — 2026-12-26
 
-- Install Recap as a native DeepSeek Harness bundle with a bilingual skill and a current-session evidence tool.
-- Recover the options behind short replies, see event numbers and flag breaks of four hours or longer. A new session can start from a handoff and repository files.
-- Add a reproducible bookstore example to the English landing page and keep the full Chinese guide one click away.
-- Add offline registration, privacy, failure and pairing tests.
+- Add a reproducible bookstore example that checks a decision against running code.
+- Document installation for Pi, Codex and Cursor and verify the Pi installation in a clean project.
+- Add bilingual prompts for matching decisions with the changes that followed them.
 
 ## 1.1.0 — 2026-11-29
 
