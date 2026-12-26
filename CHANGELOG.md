@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0 — 2026-12-26
+
+- Install Recap as a native DeepSeek Harness bundle with a bilingual skill and a current-session evidence tool.
+- Recover the options behind short replies, see event numbers and flag breaks of four hours or longer. A new session can start from a handoff and repository files.
+- Add a reproducible bookstore example to the English landing page and keep the full Chinese guide one click away.
+- Add offline registration, privacy, failure and pairing tests.
+
 ## 1.1.0 — 2026-11-29
 
 - The skill's instructions, templates, worked example, script comments and digest output are now in English. The Chinese trigger phrases and Chinese writing guidance stay, and recap still answers in the language you ask in.
