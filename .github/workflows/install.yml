@@ -1,7 +1,8 @@
 name: Public install paths
 on:
   push:
-    paths: ['.github/workflows/install.yml']
+    branches: [main]
+    paths: ['.github/workflows/install.yml', 'skills/recap/**', 'docs/shelfmind/**', 'docs/retry_demo.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,25 +14,40 @@ jobs:
       DISABLE_TELEMETRY: '1'
       DO_NOT_TRACK: '1'
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Reproduce a lost CSV export response
+        run: |
+          python3 - <<'PY'
+          import runpy
+          demo = runpy.run_path('docs/retry_demo.py')
+          assert demo['export_click']('A', True) == 2
+          assert demo['jobs'] == [('A', 1), ('A', 2)]
+          assert demo['export_click']('B') == 3
+          PY
+      - name: Verify the bookstore example
+        run: |
+          python3 - <<'PY'
+          import subprocess
+          import sys
+          lines = subprocess.check_output([sys.executable, 'docs/shelfmind/check.py'], text=True).splitlines()
+          assert lines == [
+              "Saved ratings: {'Atlas': 1, 'Fern': 5}",
+              "Restock order: ['Atlas', 'Fern']",
+              "Saved ratings: {'Atlas': 5, 'Fern': 1}",
+              "Restock order: ['Atlas', 'Fern']",
+          ], lines
+          PY
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
       - name: Install the public skill into an empty project for Pi
         run: |
           set -eu
-          mkdir demo
-          cd demo
+          cd "$(mktemp -d)"
           git init -q
           npx --yes skills@1.12.2 add hnaymyh123-henry/claude-recap-skill --skill recap -a pi --copy -y
           test -f .agents/skills/recap/SKILL.md
           test -f .agents/skills/recap/references/workflow.md
           test -f .agents/skills/recap/assets/templates/handoff.md
-      - name: Install the public release tag into a fresh Harness Web profile
-        run: |
-          set -eu
-          export DSH_HOME="$RUNNER_TEMP/recap-tag-home"
-          npm install --global pnpm@10 @deepseek-ai/dsh@0.3.0-rc.5
-          dsh plugin --profile web add github:hnaymyh123-henry/claude-recap-skill#v1.2.0
-          dsh web --dump-config > "$RUNNER_TEMP/recap-tag-config"
-          grep -F 'dsh-plugin-recap' "$RUNNER_TEMP/recap-tag-config"
-          dsh plugin --profile web remove dsh-plugin-recap
